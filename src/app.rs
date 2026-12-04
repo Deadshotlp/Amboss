@@ -1045,7 +1045,12 @@ impl App {
                 "compile" => self.win.compile = true,
                 "help" => self.win.help = true,
                 "world_props" => self.win.world_props = true,
-                "browser" => self.win.browser = true,
+                "browser" => {
+                    self.win.browser = true;
+                    if !v.is_empty() {
+                        self.browser_filter = v.to_string();
+                    }
+                }
                 "transform" => self.win.transform = true,
                 "paste_special" => self.win.paste_special = true,
                 "replace" => self.win.replace = true,

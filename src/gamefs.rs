@@ -135,6 +135,46 @@ pub struct GameFs {
     pub messages: Vec<String>,
     /// lose Addon-Ordner (garrysmod/addons/<name>) – gehören nicht zum Spiel selbst
     pub addon_dirs: Vec<PathBuf>,
+    /// schon eingebundene VPKs (nicht doppelt öffnen)
+    pub vpk_paths: Vec<PathBuf>,
+}
+
+fn same_file(a: &Path, b: &Path) -> bool {
+    match (a.canonicalize(), b.canonicalize()) {
+        (Ok(x), Ok(y)) => x == y,
+        _ => a == b,
+    }
+}
+
+/// VPKs aus den Suchpfaden der gameinfo.txt eines Spielordners. `|all_source_engine_paths|` und
+/// relative Pfade beziehen sich auf den Ordner über dem Spielordner, `|gameinfo_path|` auf den
+/// Spielordner selbst; aus „x.vpk“ wird die Verzeichnisdatei „x_dir.vpk“.
+pub fn gameinfo_vpks(game_dir: &Path) -> Vec<PathBuf> {
+    let Ok(text) = std::fs::read_to_string(game_dir.join("gameinfo.txt")) else { return Vec::new() };
+    let root = game_dir.parent().map(Path::to_path_buf).unwrap_or_default();
+    let mut out = Vec::new();
+    for line in text.lines() {
+        let line = line.split("//").next().unwrap_or("");
+        let parts: Vec<&str> = line.split(|c: char| c.is_whitespace() || c == '"').filter(|s| !s.is_empty()).collect();
+        let Some(v) = parts.get(1) else { continue };
+        if !v.to_ascii_lowercase().ends_with(".vpk") {
+            continue;
+        }
+        let v = v.replace('\\', "/");
+        let p = if let Some(r) = v.strip_prefix("|all_source_engine_paths|") {
+            root.join(r)
+        } else if let Some(r) = v.strip_prefix("|gameinfo_path|") {
+            game_dir.join(r)
+        } else {
+            root.join(&v)
+        };
+        let s = p.to_string_lossy().to_string();
+        let dir = if s.to_ascii_lowercase().ends_with("_dir.vpk") { p } else { PathBuf::from(format!("{}_dir.vpk", &s[..s.len() - 4])) };
+        if !out.contains(&dir) {
+            out.push(dir);
+        }
+    }
+    out
 }
 
 /// Woher eine Datei stammt
@@ -313,6 +353,11 @@ impl GameFs {
             }
         }
         fs.add_dir(&game_dir.join("download"));
+        // Suchpfade aus gameinfo.txt (z. B. "|all_source_engine_paths|sourceengine/hl2_textures.vpk") –
+        // so passt Amboss sich an, wenn ein Spiel-Update die Inhalte anders ablegt
+        for p in gameinfo_vpks(game_dir) {
+            fs.add_vpk(&p);
+        }
         let se = root.join("sourceengine");
         for v in ["hl2_textures_dir.vpk", "hl2_misc_dir.vpk"] {
             fs.add_vpk(&se.join(v));
@@ -360,9 +405,10 @@ impl GameFs {
     }
 
     pub fn add_vpk(&mut self, p: &Path) {
-        if !p.is_file() {
+        if !p.is_file() || self.vpk_paths.iter().any(|q| same_file(q, p)) {
             return;
         }
+        self.vpk_paths.push(p.to_path_buf());
         match Vpk::open(p) {
             Ok(v) => self.vpks.push(v),
             Err(e) => self.messages.push(e),
@@ -501,6 +547,21 @@ fn read_case_insensitive_exists(d: &Path, p: &str) -> bool {
 #[cfg(test)]
 pub mod tests {
     use super::*;
+
+    #[test]
+    fn gameinfo_search_paths() {
+        let root = std::env::temp_dir().join(format!("amboss_gi_{}", std::process::id()));
+        let gd = root.join("garrysmod");
+        std::fs::create_dir_all(&gd).unwrap();
+        std::fs::write(
+            gd.join("gameinfo.txt"),
+            "\"GameInfo\"\n{\n FileSystem\n {\n  SearchPaths\n  {\n   game+mod garrysmod/garrysmod.vpk\n   game \"|all_source_engine_paths|sourceengine/hl2_textures.vpk\"\n   game |gameinfo_path|extra_dir.vpk // Kommentar\n   game |all_source_engine_paths|hl2\n  }\n }\n}\n",
+        )
+        .unwrap();
+        let v = gameinfo_vpks(&gd);
+        std::fs::remove_dir_all(&root).ok();
+        assert_eq!(v, vec![root.join("garrysmod/garrysmod_dir.vpk"), root.join("sourceengine/hl2_textures_dir.vpk"), gd.join("extra_dir.vpk")]);
+    }
 
     /// Schreibt eine minimale VPK v2 (alle Daten in der _dir-Datei)
     pub fn write_test_vpk(path: &Path, files: &[(&str, &[u8])]) {

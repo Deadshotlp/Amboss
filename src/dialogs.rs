@@ -977,11 +977,19 @@ impl App {
                                 ui.painter().rect_filled(rect, egui::CornerRadius::same(8), thm.hover);
                             }
                             let img_rect = egui::Rect::from_min_size(rect.min + Vec2::new(8.0, 4.0), Vec2::splat(tile));
+                            let tool_missing = name.starts_with("tools/") && self.mats.is_missing(name);
                             match self.mats.thumb(name) {
                                 Some(t) => {
                                     let s = t.size_vec2();
                                     let k = tile / s.x.max(s.y);
                                     egui::Image::new((t.id(), s * k)).paint_at(ui, egui::Rect::from_center_size(img_rect.center(), s * k));
+                                }
+                                None if tool_missing => {
+                                    // Werkzeugtextur ohne Datei im Spiel: in ihrer Editor-Farbe zeigen
+                                    let c = crate::view3d::material_color(name);
+                                    ui.painter().rect_filled(img_rect, egui::CornerRadius::same(6), Color32::from_rgb((c[0] * 255.0) as u8, (c[1] * 255.0) as u8, (c[2] * 255.0) as u8));
+                                    let fg = if c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11 < 0.4 { Color32::WHITE } else { Color32::BLACK };
+                                    ui.painter().text(img_rect.center(), Align2::CENTER_CENTER, short_tool(name), crate::theme::mono(10.0), fg);
                                 }
                                 None => {
                                     let c = if self.mats.is_missing(name) { crate::theme::t().err.gamma_multiply(0.3) } else { crate::theme::t().raised };
@@ -2005,4 +2013,9 @@ pub(crate) fn goto_preview(ed: &crate::editor::Editor, kind: usize, text: &str) 
         3 => entity(),
         _ => brush().or_else(entity).or_else(side),
     }
+}
+
+/// Kurzname einer Werkzeugtextur für die Kachel („toolsskybox“ → „SKYBOX“)
+fn short_tool(name: &str) -> String {
+    name.rsplit('/').next().unwrap_or(name).trim_start_matches("tools").to_ascii_uppercase()
 }

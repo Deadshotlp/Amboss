@@ -1,6 +1,6 @@
 # Amboss – Map editor for Source 1 / Garry's Mod
 
-**Version 0.18.1** – shown next to the logo, in the window title and under Help → About Amboss. See `CHANGELOG.md` for what's new (the changelog is in German).
+**Version 0.18.2** – shown next to the logo, in the window title and under Help → About Amboss. See `CHANGELOG.md` for what's new (the changelog is in German).
 
 Amboss is a standalone level editor written in **Rust**, inspired by Hammer/Hammer++.
 It edits **VMF files**, shows the real **textures and models from the GMod/HL2 VPKs** and
@@ -209,7 +209,7 @@ Amboss then reads all `*_dir.vpk` files of the game folder and the base folder `
 **Publish to the Workshop** (Compile → Publish to Workshop…): addon folder with BSP, navmesh and spawn menu image, `addon.json` with type and tags, gmad + gmpublish (new or update with change note), preview image straight from the 3D view · Settings → loading content from addons can be switched off (game folder only) · compiling creates `<map>_addons.txt` listing all required Workshop addons with links (the list is also at the top of the compile log)
 
 ### Other
-**Game profiles** (several games/installations) · **autosave** · texture browser (filter, "used in map") · VPK/VTF/VMT/MDL read directly from the game content
+**Game profiles** (several games/installations) · **autosave** · texture browser (filter, "used in map") · VPK/VTF/VMT/MDL read directly from the game content (search paths from `gameinfo.txt` are followed, so content moved by a game update is still found) · the Source **tool textures** (`tools/toolsskybox`, `toolsnodraw`, `toolstrigger`, clips, hint/skip, areaportal …) are always offered in the texture browser, shown in their tool colour if the game files lack them
 
 ## Building from source
 

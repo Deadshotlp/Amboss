@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.18.2
+
+- Behoben: Werkzeugtexturen wie `tools/toolsskybox` fehlten bei manchen Garry's-Mod-Installationen im Textur-Browser. Amboss folgt jetzt zusätzlich den Suchpfaden aus der `gameinfo.txt` des Spiels (findet also auch Inhalte, die ein Spiel-Update anders ablegt), und die Source-Werkzeugtexturen (toolsskybox, toolsnodraw, toolstrigger, Clips, Hint/Skip, Areaportal, Occluder …) stehen immer in der Liste – fehlen ihre Dateien, erscheinen sie in ihrer Werkzeugfarbe. VBSP erkennt sie beim Kompilieren über die Spieldaten des Compilers
+
 ## 0.18.1
 
 - Behoben: In der Klassenliste (Pfeil neben „Klasse“) wurde ein Klick auf manche Einträge nicht übernommen – stand eine Klasse sowohl unter „Zuletzt benutzt“ als auch in ihrer Gruppe, fing der Favoriten-Stern alle Klicks dazwischen ab

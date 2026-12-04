@@ -256,6 +256,30 @@ pub fn parse_vmt(fs: &GameFs, name: &str, depth: u32) -> Option<VmtInfo> {
     Some(v)
 }
 
+/// Werkzeugtexturen von Source (VBSP erkennt sie an ihren %compile-Schlüsseln)
+pub const TOOL_MATERIALS: [&str; 20] = [
+    "tools/toolsareaportal",
+    "tools/toolsblack",
+    "tools/toolsblockbullets",
+    "tools/toolsblocklight",
+    "tools/toolsblock_los",
+    "tools/toolsclip",
+    "tools/toolsdotted",
+    "tools/toolsfog",
+    "tools/toolshint",
+    "tools/toolsinvisible",
+    "tools/toolsinvisibleladder",
+    "tools/toolsnodraw",
+    "tools/toolsnpcclip",
+    "tools/toolsoccluder",
+    "tools/toolsorigin",
+    "tools/toolsplayerclip",
+    "tools/toolsskip",
+    "tools/toolsskybox",
+    "tools/toolsskybox2d",
+    "tools/toolstrigger",
+];
+
 /// Sieht man durch diese Textur hindurch (bzw. blockiert sie keine Sicht)?
 /// Tool-Texturen außer nodraw/black/skybox, Wasser, Glas, Gitter usw.
 pub fn see_through(fs: Option<&GameFs>, mat: &str) -> bool {
@@ -467,6 +491,22 @@ impl MaterialSystem {
         self.ctx = Some(ctx);
     }
 
+    /// Werkzeugtexturen immer anbieten – auch wenn sie in keinem Archiv gefunden werden (VBSP kennt
+    /// sie über die Spieldaten des Compilers, im Editor erscheinen sie in ihrer Werkzeugfarbe)
+    fn with_tools(mut list: Vec<String>) -> Vec<String> {
+        let mut added = false;
+        for t in TOOL_MATERIALS {
+            if !list.iter().any(|m| m == t) {
+                list.push(t.to_string());
+                added = true;
+            }
+        }
+        if added {
+            list.sort();
+        }
+        list
+    }
+
     fn set_fs_inner(&mut self, fs: GameFs, list: Option<Vec<String>>) {
         self.messages = fs.messages.clone();
         self.states.clear();
@@ -480,7 +520,7 @@ impl MaterialSystem {
             self.list.clear();
             return;
         }
-        self.list = list.unwrap_or_else(|| fs.list_materials());
+        self.list = Self::with_tools(list.unwrap_or_else(|| fs.list_materials()));
         self.start_workers(Arc::new(fs));
     }
 
@@ -494,7 +534,7 @@ impl MaterialSystem {
         self.stop_workers();
         let requeue: Vec<(String, bool)> = self.states.iter().filter_map(|(k, v)| if let State::Loading { for_gl } = v { Some((k.clone(), *for_gl)) } else { None }).collect();
         self.states.retain(|_, v| matches!(v, State::Ready(_)));
-        self.list = list;
+        self.list = Self::with_tools(list);
         self.pending = 0;
         self.generation += 1;
         self.start_workers(Arc::new(fs));
@@ -655,6 +695,14 @@ impl MaterialSystem {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn tools_always_listed() {
+        let l = MaterialSystem::with_tools(vec!["brick/a".into(), "tools/toolsnodraw".into()]);
+        assert!(l.contains(&"tools/toolsskybox".to_string()));
+        assert_eq!(l.iter().filter(|m| *m == "tools/toolsnodraw").count(), 1);
+        assert!(l.windows(2).all(|w| w[0] <= w[1]));
+    }
     use crate::gamefs::tests::write_test_vpk;
     use crate::vtf::tests::make_vtf;
 
