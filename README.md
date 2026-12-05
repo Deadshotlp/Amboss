@@ -1,6 +1,6 @@
 # Amboss – Map editor for Source 1 / Garry's Mod
 
-**Version 0.18.2** – shown next to the logo, in the window title and under Help → About Amboss. See `CHANGELOG.md` for what's new (the changelog is in German).
+**Version 0.18.3** – shown next to the logo, in the window title and under Help → About Amboss. See `CHANGELOG.md` for what's new (the changelog is in German).
 
 Amboss is a standalone level editor written in **Rust**, inspired by Hammer/Hammer++.
 It edits **VMF files**, shows the real **textures and models from the GMod/HL2 VPKs** and
@@ -48,7 +48,7 @@ Fonts: Inter and JetBrains Mono (SIL Open Font License, in `assets/fonts`). The 
 | Camera | Shift+C | Several 3D cameras, place/move them in 2D, Page Up/Down switches (saved in the VMF) |
 | Entity | Shift+E | Place point entities in 2D or directly on surfaces in 3D; class field with suggestions while typing, arrow button opens the full class list |
 | Block | Shift+B | Block, wedge, cylinder, spike, sphere, arch, torus (with sides, arc angle, wall thickness, helix height) |
-| Face / texture | Shift+A | Left click picks up a face's texture (eyedropper, selects nothing), right click applies the current texture, Ctrl+click selects faces (several; clicking empty space clears them). For selected faces: scale/shift/rotation/lightmap/smoothing, fit/left/right/top/bottom/centre, "treat as one", align to world/face, Alt+right click = wrap seamlessly. The right panel then shows only textures (click = apply to selected faces), face settings can be expanded |
+| Face / texture | Shift+A | Left click picks up a face's texture (eyedropper, selects nothing), right click applies the current texture, Ctrl+click selects faces (several; clicking empty space clears them). For selected faces: scale/shift/rotation/lightmap/smoothing, fit/left/right/top/bottom/centre, "treat as one", align to world/face, Alt+right click = wrap seamlessly. The right panel then shows only textures (click = apply to selected faces), face settings can be expanded – **double-click a face** to select it and open them directly (like Hammer's Face Edit Sheet): texture preview with name and size, **Mark** (select all faces with this material), Browse, Replace, Apply, Apply nodraw, scale/shift/rotation/lightmap/smoothing, editable **UV vectors**, justify cross (↑ ← ● → ↓, fit, treat as one), align to world/face |
 | Decal | Shift+D | Place `infodecal` on faces, shown textured in 3D |
 | Overlay | Shift+O | Put an `info_overlay` on a face; selected overlays have round corner handles, a rotation handle and a move cross in 3D |
 | Clip | Shift+X | Cut brushes along a line (2D) or a plane through **three points in 3D**, preview in 2D and 3D, front/back/both (Shift+X cycles), Enter |

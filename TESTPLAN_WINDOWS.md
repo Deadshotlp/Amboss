@@ -243,7 +243,7 @@ Für jede Optimierung: zuerst **„Nur prüfen“**, Markierungen ansehen, dann 
 | O11 | worldspawn `skyname` = `sky_day01_01` (bzw. eigener Himmel), Ansicht → Himmel-Vorschau | Himmel rundum richtig ausgerichtet (Horizont unten, Sonne wie im Spiel) – mit dem Spiel vergleichen |
 | O12 | `env_fog_controller` mit fogenable 1, Farbe, Start/Ende | Entfernte Flächen gehen in die Nebelfarbe über; Ansicht → Nebel schaltet ab |
 | O13 | `move_rope` mit NextKey auf `keyframe_rope`, Slack 50 | Seil hängt durch wie im Spiel, mit Seil-Textur; in 2D als Linie |
-| O14 | Version prüfen | „0.18.2“ neben dem Logo, im Fenstertitel und unter Hilfe → Über Amboss |
+| O14 | Version prüfen | „0.18.3“ neben dem Logo, im Fenstertitel und unter Hilfe → Über Amboss |
 | O15 | Hilfe → Tutorial…, Kapitel 6–9 mit echten Inhalten durchspielen (auch „Zeig es mir“) | Jeder Schritt wird erkannt; Gelände, Himmel, Nebel, Partikel, Overlay, Decal sehen richtig aus |
 | O16 | Trigger mit Output: Ziel-Feld anklicken und einen Buchstaben tippen | Liste passender Namen mit Klasse; Pfeiltasten + Enter oder Klick übernimmt |
 | O17 | Generatoren → Räume mit Höhenstufen 2, eigenen Texturen für Boden/Wände/Decke → Erzeugen → Kompilieren & starten | Kein Leck; Räume unterschiedlich hoch, Treppen in den Gängen begehbar; Texturen wie gewählt |
@@ -432,6 +432,16 @@ Für jede Optimierung: zuerst **„Nur prüfen“**, Markierungen ansehen, dann 
 | AB1 | Textur-Browser, Filter „tools/“ | Mindestens toolsskybox, toolsnodraw, toolstrigger, toolsclip, toolsplayerclip, toolshint, toolsskip, toolsareaportal; mit echtem Bild oder als farbige Kachel mit Namen |
 | AB2 | tools/toolsskybox auf die Außenwände legen, kompilieren, im Spiel | Himmel sichtbar, kein Leck durch die Skybox-Flächen |
 | AB3 | Statuszeile unten links nach dem Start notieren („… Materialien aus … VPKs“) und melden | Zahl der VPKs > 0 (sonst wird die GMod-Installation nicht richtig gelesen) |
+
+## AC. Version 0.18.3
+
+| Nr. | Schritt | Erwartung |
+|---|---|---|
+| AC1 | Textur-Werkzeug (Shift+A), Doppelklick auf eine Wand in 3D | Fläche ausgewählt, rechts klappen die Flächen-Einstellungen auf: Vorschau, Name, Größe |
+| AC2 | „Markieren“ | Alle Flächen mit diesem Material sind ausgewählt (Zahl oben rechts) |
+| AC3 | „Nodraw anwenden“, dann Strg+Z | Flächen werden nodraw, Rückgängig stellt sie wieder her |
+| AC4 | UV-Vektor U von 1 0 0 auf 0 1 0 ändern | Textur dreht sich auf der Fläche |
+| AC5 | Ausrichten-Kreuz ↑ ← ● → ↓ und „Einpassen“ | Textur springt an die jeweilige Kante bzw. füllt die Fläche genau einmal |
 
 ## L. Nach dem Test
 

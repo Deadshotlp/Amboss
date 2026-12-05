@@ -416,6 +416,8 @@ pub struct Editor {
     pub sel: BTreeSet<Obj>,
     /// Ausgewählte Flächen (Solid-ID, Seiten-Index)
     pub faces: BTreeSet<(u32, usize)>,
+    /// Doppelklick im Textur-Werkzeug: Flächen-Einstellungen im Panel aufklappen
+    pub open_face_sheet: bool,
     /// Ausgewählte Eckpunkte im Vertex-Werkzeug (Solid-ID, Position)
     pub vsel: Vec<(u32, DVec3)>,
     pub tool: Tool,
@@ -544,6 +546,7 @@ impl Editor {
             map: Map::new(),
             sel: BTreeSet::new(),
             faces: BTreeSet::new(),
+            open_face_sheet: false,
             vsel: Vec::new(),
             tool: Tool::Select,
             xmode: XMode::Scale,
@@ -1404,6 +1407,35 @@ pub fn mesh_file(vmf: &std::path::Path) -> std::path::PathBuf {
                 }
             }
         }
+        self.touch();
+    }
+
+    /// Alle Flächen mit diesem Material auswählen (wie „Mark“ in Hammer); liefert die Anzahl
+    pub fn select_faces_with_material(&mut self, mat: &str) -> usize {
+        self.faces.clear();
+        let found: Vec<(u32, usize)> = self
+            .map
+            .all_solids()
+            .flat_map(|(_, s)| s.sides.iter().enumerate().filter(|(_, sd)| sd.material.eq_ignore_ascii_case(mat)).map(move |(i, _)| (s.id, i)))
+            .collect();
+        self.faces.extend(found);
+        self.status = format!("{} Flächen mit {mat} ausgewählt", self.faces.len());
+        self.touch();
+        self.faces.len()
+    }
+
+    /// Material auf die ausgewählten Flächen legen (ohne das aktuelle Material zu ändern)
+    pub fn set_face_material(&mut self, mat: &str) {
+        if self.faces.is_empty() {
+            return;
+        }
+        self.checkpoint();
+        for (sid, i) in self.faces.clone() {
+            if let Some(side) = self.map.solid_mut(sid).and_then(|s| s.sides.get_mut(i)) {
+                side.material = mat.to_string();
+            }
+        }
+        self.status = format!("{mat} auf {} Flächen gelegt", self.faces.len());
         self.touch();
     }
 

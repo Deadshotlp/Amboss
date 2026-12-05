@@ -2979,9 +2979,15 @@ impl View3D {
                     match ed.tool {
                         Tool::Face => {
                             // Linksklick nimmt die Textur der Fläche auf (Pipette), Strg+Klick wählt Flächen aus;
-                            // Klick ins Leere hebt die Flächenauswahl auf
+                            // Klick ins Leere hebt die Flächenauswahl auf; Doppelklick wählt die Fläche und
+                            // klappt die Flächen-Einstellungen auf (wie das Face Edit Sheet in Hammer)
                             let face = hit.and_then(|h| h.1);
-                            if ctrl {
+                            if resp.double_clicked() && face.is_some() {
+                                if !ctrl {
+                                    ed.select_face(face, false);
+                                }
+                                ed.open_face_sheet = true;
+                            } else if ctrl {
                                 ed.select_face(face, true);
                             } else if let Some((sid, i)) = face {
                                 if let Some(side) = ed.map.solid(sid).and_then(|s| s.sides.get(i)) {

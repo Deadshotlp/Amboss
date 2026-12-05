@@ -2685,3 +2685,20 @@ prop_dynamic bleibt im Spiel ein Entity mit Namen – etwas teurer, aber über L
 Name, über den Ausgänge und Lua (ents.FindByName) die Entity finden	Nom utilisé par les sorties et Lua (ents.FindByName) pour trouver l’entité
 {} ist eine Brush-Entity – Quader 64 × 64 × 64 angelegt, jetzt in den Ansichten aufziehen	{} est une entité brush – un bloc de 64 × 64 × 64 a été créé, l’étirer maintenant dans les vues
 Klasse geändert: {}	Classe modifiée : {}
+Markieren	Marquer
+Alle Flächen mit diesem Material auswählen	Sélectionner toutes les faces avec ce matériau
+Durchsuchen…	Parcourir…
+Ersetzen…	Remplacer…
+Texturen suchen und ersetzen	Rechercher et remplacer des textures
+Aktuelles Material {} auf die ausgewählten Flächen legen	Appliquer le matériau actuel {} aux faces sélectionnées
+Nodraw anwenden	Appliquer nodraw
+Ausgewählte Flächen auf tools/toolsnodraw setzen (unsichtbar, spart Rechenzeit)	Mettre les faces sélectionnées en tools/toolsnodraw (invisibles, économise du rendu)
+UV-Vektoren (X Y Z)	Vecteurs UV (X Y Z)
+Textur genau einmal auf die Fläche strecken	Étirer la texture exactement une fois sur la face
+Oben ausrichten	Aligner en haut
+Links ausrichten	Aligner à gauche
+Rechts ausrichten	Aligner à droite
+Unten ausrichten	Aligner en bas
+Mitte	Centre
+{} Flächen mit {} ausgewählt	{} faces avec {} sélectionnées
+{} auf {} Flächen gelegt	{} appliqué à {} faces

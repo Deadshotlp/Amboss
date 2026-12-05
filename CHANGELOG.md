@@ -1,5 +1,13 @@
 # Änderungen
 
+## 0.18.3
+
+**Flächen-Einstellungen wie das Face Edit Sheet in Hammer**
+- Im Textur-Werkzeug wählt ein **Doppelklick** auf eine Fläche diese aus und klappt die Flächen-Einstellungen im rechten Panel auf
+- Oben steht jetzt das Material der Fläche mit Vorschau, Ordner und Größe, darunter die Knöpfe **Markieren** (alle Flächen mit diesem Material auswählen), **Durchsuchen…** (Textur-Browser, „Auf Auswahl anwenden“), **Ersetzen…**, **Anwenden** (aktuelles Material auf die Flächen) und **Nodraw anwenden**
+- **UV-Vektoren** (Texturachsen X Y Z) lassen sich direkt bearbeiten
+- Ausrichten als Kreuz wie in Hammer (oben, links, Mitte, rechts, unten), daneben „Einpassen“ und „Als Einheit“
+
 ## 0.18.2
 
 - Behoben: Werkzeugtexturen wie `tools/toolsskybox` fehlten bei manchen Garry's-Mod-Installationen im Textur-Browser. Amboss folgt jetzt zusätzlich den Suchpfaden aus der `gameinfo.txt` des Spiels (findet also auch Inhalte, die ein Spiel-Update anders ablegt), und die Source-Werkzeugtexturen (toolsskybox, toolsnodraw, toolstrigger, Clips, Hint/Skip, Areaportal, Occluder …) stehen immer in der Liste – fehlen ihre Dateien, erscheinen sie in ihrer Werkzeugfarbe. VBSP erkennt sie beim Kompilieren über die Spieldaten des Compilers

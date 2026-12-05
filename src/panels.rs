@@ -80,6 +80,10 @@ impl App {
             ui.painter().hline(full.x_range(), tabs_rect.bottom(), Stroke::new(1.0f32, th.line));
             // Texturen unten, fest – beim Textur-Werkzeug fast das ganze Panel (Flächen-Einstellungen
             // nur aufgeklappt darüber)
+            if std::mem::take(&mut self.ed.open_face_sheet) {
+                self.panel_tab = 0;
+                self.face_opts_open = true;
+            }
             let face_mode = self.panel_tab == 0 && self.ed.tool == Tool::Face;
             let avail = full.bottom() - tabs_rect.bottom();
             ctx.data_mut(|d| d.insert_temp(egui::Id::new("amboss_simple_ui"), self.settings.simple_ui));
@@ -495,8 +499,56 @@ impl App {
         ui.label(crate::i18n::tr_dyn(&format!("{} ausgewählt", crate::i18n::count_de(self.ed.faces.len(), "Fläche", "Flächen"))));
         let (sid, idx) = *self.ed.faces.iter().next().unwrap();
         let Some(side) = self.ed.map.solid(sid).and_then(|s| s.sides.get(idx)).cloned() else { return };
+        let th = theme::t();
+        // Material der Fläche: Vorschau, Name, Größe und Knöpfe wie im Face Edit Sheet von Hammer
+        let info = self.mats.info(&side.material).map(|i| (i.width, i.height));
+        ui.horizontal(|ui| {
+            let (r, _) = ui.allocate_exact_size(Vec2::splat(72.0), egui::Sense::hover());
+            match self.mats.thumb(&side.material) {
+                Some(t) => {
+                    egui::Image::new((t.id(), r.size())).corner_radius(6).paint_at(ui, r);
+                }
+                None => {
+                    let c = crate::view3d::material_color(&side.material);
+                    ui.painter().rect_filled(r, 6.0, Color32::from_rgb((c[0] * 255.0) as u8, (c[1] * 255.0) as u8, (c[2] * 255.0) as u8));
+                }
+            }
+            ui.vertical(|ui| {
+                let name = side.material.to_ascii_lowercase();
+                let (dir, file) = name.rsplit_once('/').unwrap_or(("", name.as_str()));
+                ui.label(RichText::new(file).monospace().size(12.5).color(th.text)).on_hover_text(&side.material);
+                if !dir.is_empty() {
+                    ui.label(RichText::new(format!("{dir}/")).monospace().size(11.0).color(th.text3));
+                }
+                if let Some((w, h)) = info {
+                    ui.label(RichText::new(format!("{w} × {h}")).size(11.5).color(th.text3));
+                }
+            });
+        });
+        ui.horizontal_wrapped(|ui| {
+            ui.spacing_mut().item_spacing = Vec2::new(4.0, 4.0);
+            if ui.small_button(crate::i18n::tr("Markieren")).on_hover_text(crate::i18n::tr("Alle Flächen mit diesem Material auswählen")).clicked() {
+                self.ed.select_faces_with_material(&side.material);
+            }
+            if ui.small_button(crate::i18n::tr("Durchsuchen…")).on_hover_text(crate::i18n::tr("Textur-Browser – „Auf Auswahl anwenden“ legt die Textur auf die ausgewählten Flächen")).clicked() {
+                self.browser_filter.clear();
+                self.win.browser = true;
+            }
+            if ui.small_button(crate::i18n::tr("Ersetzen…")).on_hover_text(crate::i18n::tr("Texturen suchen und ersetzen")).clicked() {
+                self.win.replace = true;
+            }
+            let cur = self.ed.material.clone();
+            if ui.small_button(crate::i18n::tr("Anwenden")).on_hover_text(crate::i18n::tr_dyn(&format!("Aktuelles Material {} auf die ausgewählten Flächen legen", cur.to_ascii_lowercase()))).clicked() {
+                self.ed.set_face_material(&cur);
+            }
+            if ui.small_button(crate::i18n::tr("Nodraw anwenden")).on_hover_text(crate::i18n::tr("Ausgewählte Flächen auf tools/toolsnodraw setzen (unsichtbar, spart Rechenzeit)")).clicked() {
+                self.ed.set_face_material("TOOLS/TOOLSNODRAW");
+            }
+        });
+        ui.add_space(4.0);
         let mut s = side.clone();
         let mut changed = false;
+        let mut axes_changed = false;
         let mut begin = false;
         egui::Grid::new("facegrid").num_columns(3).show(ui, |ui| {
             ui.label("");
@@ -533,22 +585,56 @@ impl App {
             changed |= r.changed();
             ui.end_row();
         });
+        // UV-Vektoren (Texturachsen X Y Z) – wie in Hammer direkt bearbeitbar
+        ui.label(RichText::new(crate::i18n::tr("UV-Vektoren (X Y Z)")).strong());
+        egui::Grid::new("uvgrid").num_columns(4).show(ui, |ui| {
+            for (l, a) in [("U", &mut s.uaxis.axis), ("V", &mut s.vaxis.axis)] {
+                ui.label(l);
+                for k in 0..3 {
+                    let r = ui.add(crate::theme::dv(egui::DragValue::new(&mut a[k])).speed(0.01).range(-1.0..=1.0).max_decimals(4));
+                    begin |= r.drag_started() || r.gained_focus();
+                    axes_changed |= r.changed();
+                }
+                ui.end_row();
+            }
+        });
         ui.label(RichText::new(crate::i18n::tr("Ausrichten")).strong());
         let mats = &self.mats;
         let dims = |m: &str| mats.info(m).map(|i| (i.width as f64, i.height as f64)).unwrap_or((512.0, 512.0));
         let mut justify = None;
-        ui.horizontal_wrapped(|ui| {
-            for (j, l) in [(Justify::Fit, crate::i18n::tr("Einpassen")), (Justify::Left, "L"), (Justify::Right, "R"), (Justify::Top, "O"), (Justify::Bottom, "U"), (Justify::Center, "Mitte")] {
-                if ui.button(l).clicked() {
-                    justify = Some(j);
+        // Kreuz wie in Hammer: oben/links/Mitte/rechts/unten, daneben Einpassen und „Als Einheit“
+        ui.horizontal(|ui| {
+            egui::Grid::new("justify").spacing(Vec2::new(3.0, 3.0)).show(ui, |ui| {
+                let mut b = |ui: &mut egui::Ui, j: Justify, l: &str, tip: &'static str| {
+                    if ui.add(egui::Button::new(l).min_size(Vec2::new(26.0, 22.0))).on_hover_text(crate::i18n::tr(tip)).clicked() {
+                        justify = Some(j);
+                    }
+                };
+                ui.label("");
+                b(ui, Justify::Top, "↑", "Oben ausrichten");
+                ui.label("");
+                ui.end_row();
+                b(ui, Justify::Left, "←", "Links ausrichten");
+                b(ui, Justify::Center, "●", "Mitte");
+                b(ui, Justify::Right, "→", "Rechts ausrichten");
+                ui.end_row();
+                ui.label("");
+                b(ui, Justify::Bottom, "↓", "Unten ausrichten");
+                ui.label("");
+                ui.end_row();
+            });
+            ui.add_space(8.0);
+            ui.vertical(|ui| {
+                if ui.button(crate::i18n::tr("Einpassen")).on_hover_text(crate::i18n::tr("Textur genau einmal auf die Fläche strecken")).clicked() {
+                    justify = Some(Justify::Fit);
                 }
-            }
-            crate::theme::checkbox(ui, &mut self.dlg.treat_as_one, crate::i18n::tr("Als Einheit"));
+                crate::theme::checkbox(ui, &mut self.dlg.treat_as_one, crate::i18n::tr("Als Einheit"));
+            });
         });
         if let Some(j) = justify {
             self.ed.justify_faces(j, self.dlg.treat_as_one, &dims);
         }
-        ui.horizontal(|ui| {
+        ui.horizontal_wrapped(|ui| {
             if ui.button(crate::i18n::tr("An Welt")).clicked() {
                 self.ed.align_faces(true);
             }
@@ -562,7 +648,6 @@ impl App {
                 self.ed.material = side.material.clone();
             }
         });
-        ui.label(RichText::new(&side.material).monospace().small());
         ui.label(RichText::new(crate::i18n::tr("Displacement")).strong());
         ui.horizontal(|ui| {
             ui.label(crate::i18n::tr("Power"));
@@ -578,6 +663,7 @@ impl App {
         if begin {
             self.ed.checkpoint();
         }
+        changed |= axes_changed;
         if changed {
             let rot_delta = s.rotation - side.rotation;
             for (sid, i) in self.ed.faces.clone() {
@@ -590,6 +676,10 @@ impl App {
                         dst.vaxis.shift = s.vaxis.shift;
                         dst.lightmapscale = s.lightmapscale;
                         dst.smoothing_groups = s.smoothing_groups.clone();
+                        if axes_changed {
+                            dst.uaxis.axis = s.uaxis.axis;
+                            dst.vaxis.axis = s.vaxis.axis;
+                        }
                         if rot_delta != 0.0 {
                             let q = DQuat::from_axis_angle(n, -rot_delta.to_radians());
                             dst.uaxis.axis = q * dst.uaxis.axis;
