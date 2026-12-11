@@ -1065,6 +1065,7 @@ impl App {
                 "models" => self.win.models = true,
                 "mbplay" => {}
                 "autonames" => self.settings.autonames.enabled = true,
+                "material" => self.ed.material = v.to_string(),
                 "texlib" => {
                     self.texlib.open = true;
                     if v == "acg" {

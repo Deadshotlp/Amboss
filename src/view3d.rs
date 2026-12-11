@@ -2382,6 +2382,8 @@ pub struct View3D {
     gizmo_drag: Option<GizmoDrag>,
     overlay_drag: Option<OverlayDrag>,
     face_drag: Option<FaceDrag>,
+    /// Textur-Werkzeug: mit gedrückter rechter Maustaste über Flächen ziehen malt die Textur (bereits bemalte Flächen)
+    paint_stroke: Option<(std::collections::HashSet<(u32, usize)>, bool)>,
     measure_start: Option<DVec3>,
     /// Gameplay-Maße: Fußpunkt der Spielerfigur unter der Maus und ob sie dort passt
     gp_foot: Option<(DVec3, crate::gameplay::Fit)>,
@@ -2497,6 +2499,7 @@ impl View3D {
             painting: false,
             error,
             solid_cache: SolidCache::default(),
+            paint_stroke: None,
         }
     }
 
@@ -3046,6 +3049,36 @@ impl View3D {
                         _ => ed.select(hit.map(|h| h.0), ctrl),
                     }
                 }
+            }
+        }
+        // Flächen-Werkzeug: rechte Maustaste gedrückt halten und über Flächen ziehen malt das Material
+        // auf jede überfahrene Fläche (ein Rückgängig-Schritt pro Strich)
+        let paint_drag = ed.tool == Tool::Face && look_button != PointerButton::Secondary && !alt && resp.dragged_by(PointerButton::Secondary);
+        if paint_drag {
+            if let Some(p) = resp.interact_pointer_pos() {
+                let (o, d) = self.cam.ray(rect, p);
+                if let Some((_, Some(face), _)) = ed.pick_3d(o, d) {
+                    let (stroke, saved) = self.paint_stroke.get_or_insert_with(Default::default);
+                    if stroke.insert(face) {
+                        let mat = ed.material.clone();
+                        let differs = ed.map.solid(face.0).and_then(|s| s.sides.get(face.1)).is_some_and(|sd| !sd.material.eq_ignore_ascii_case(&mat));
+                        if differs {
+                            if !*saved {
+                                ed.checkpoint();
+                                *saved = true;
+                            }
+                            if let Some(side) = ed.map.solid_mut(face.0).and_then(|s| s.sides.get_mut(face.1)) {
+                                side.material = mat;
+                            }
+                            ed.dirty = true;
+                            ed.touch();
+                        }
+                    }
+                }
+            }
+        } else if self.paint_stroke.is_some() && !ui.input(|i| i.pointer.secondary_down()) {
+            if let Some(n) = self.paint_stroke.take().map(|s| s.0.len()).filter(|n| *n > 1) {
+                ed.status = crate::i18n::tr_dyn(&format!("Textur auf {n} Flächen gemalt"));
             }
         }
         // Flächen-Werkzeug: Rechtsklick wendet Material an, Alt+Rechtsklick richtet nahtlos aus

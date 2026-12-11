@@ -56,6 +56,8 @@ impl Editor {
             }
         }
         let n = new_sel.len();
+        let copies: Vec<Obj> = new_sel.iter().copied().collect();
+        self.regroup_copies(&copies);
         self.sel = new_sel;
         self.status = format!("{} dupliziert", crate::i18n::count_de(n, "Objekt", "Objekte"));
         self.touch();

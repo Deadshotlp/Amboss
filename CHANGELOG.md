@@ -1,5 +1,10 @@
 # Änderungen
 
+## 0.18.5
+
+- **Kopien landen nicht mehr in der Gruppe des Originals:** Beim Einfügen (Strg+V, Inhalte einfügen, Prefabs) und beim Duplizieren mit Shift+Ziehen bekommen die Kopien eine eigene neue Gruppe – Kopien einer Gruppe bleiben untereinander gruppiert, die Originalgruppe bleibt unverändert
+- **Textur malen:** Im Textur-Werkzeug die rechte Maustaste gedrückt halten und über Flächen ziehen – jede überfahrene Fläche bekommt die aktuelle Textur, alles zusammen ein Rückgängig-Schritt (Rechtsklick auf eine einzelne Fläche geht wie bisher; ist „Umsehen“ auf die rechte Maustaste gelegt, bleibt Ziehen das Umsehen)
+
 ## 0.18.4
 
 - **Behoben: Kopierte Brushes meldete Hammer als fehlerhaft** („solid(s) were not loaded correctly“). Beim Einfügen wurden die Ebenen jeder Seite aus den – auf ganze Zahlen eingerasteten – Eckpunkten neu bestimmt; bei schrägen, schmalen Brushes kippten sie dadurch minimal. Jetzt werden die Ebenenpunkte selbst verschoben bzw. gedreht (exakt), in der VMF mit bis zu 6 Nachkommastellen gespeichert, und Seiten ohne Fläche (überflüssige Ebenen, die Hammer ebenfalls ablehnt) werden beim Speichern entfernt

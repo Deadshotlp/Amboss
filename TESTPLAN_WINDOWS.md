@@ -243,7 +243,7 @@ Für jede Optimierung: zuerst **„Nur prüfen“**, Markierungen ansehen, dann 
 | O11 | worldspawn `skyname` = `sky_day01_01` (bzw. eigener Himmel), Ansicht → Himmel-Vorschau | Himmel rundum richtig ausgerichtet (Horizont unten, Sonne wie im Spiel) – mit dem Spiel vergleichen |
 | O12 | `env_fog_controller` mit fogenable 1, Farbe, Start/Ende | Entfernte Flächen gehen in die Nebelfarbe über; Ansicht → Nebel schaltet ab |
 | O13 | `move_rope` mit NextKey auf `keyframe_rope`, Slack 50 | Seil hängt durch wie im Spiel, mit Seil-Textur; in 2D als Linie |
-| O14 | Version prüfen | „0.18.4“ neben dem Logo, im Fenstertitel und unter Hilfe → Über Amboss |
+| O14 | Version prüfen | „0.18.5“ neben dem Logo, im Fenstertitel und unter Hilfe → Über Amboss |
 | O15 | Hilfe → Tutorial…, Kapitel 6–9 mit echten Inhalten durchspielen (auch „Zeig es mir“) | Jeder Schritt wird erkannt; Gelände, Himmel, Nebel, Partikel, Overlay, Decal sehen richtig aus |
 | O16 | Trigger mit Output: Ziel-Feld anklicken und einen Buchstaben tippen | Liste passender Namen mit Klasse; Pfeiltasten + Enter oder Klick übernimmt |
 | O17 | Generatoren → Räume mit Höhenstufen 2, eigenen Texturen für Boden/Wände/Decke → Erzeugen → Kompilieren & starten | Kein Leck; Räume unterschiedlich hoch, Treppen in den Gängen begehbar; Texturen wie gewählt |
@@ -453,6 +453,14 @@ Für jede Optimierung: zuerst **„Nur prüfen“**, Markierungen ansehen, dann 
 | AD4 | Ausgewählten Brush innerhalb seines Rahmens (nicht auf der Kante) greifen und ziehen | Er wird verschoben |
 | AD5 | Fenster mit Glas (z. B. glass/glasswindow…) in 3D aus flachem Winkel ansehen | Kein zackiges Flimmern an den Rahmen |
 | AD6 | Im Textur-Browser über eine rosa (fehlende) Textur fahren | Tooltip nennt den Grund (VMT/VTF nicht gefunden, Format …) – bitte mit Materialnamen melden |
+
+## AE. Version 0.18.5
+
+| Nr. | Schritt | Erwartung |
+|---|---|---|
+| AE1 | Zwei Brushes gruppieren (Strg+G), kopieren, einfügen; dann im Gruppen-Modus ein Original anklicken | Nur die Originale werden ausgewählt; ein Klick auf eine Kopie wählt nur die beiden Kopien |
+| AE2 | Gruppiertes Objekt mit Shift+Ziehen duplizieren | Die Kopie gehört nicht zur Gruppe des Originals |
+| AE3 | Textur-Werkzeug, Textur wählen, rechte Maustaste halten und über mehrere Wände ziehen | Alle überfahrenen Flächen bekommen die Textur; ein Strg+Z nimmt den ganzen Strich zurück |
 
 ## L. Nach dem Test
 

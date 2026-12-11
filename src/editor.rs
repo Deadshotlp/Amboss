@@ -1921,6 +1921,7 @@ pub fn mesh_file(vmf: &std::path::Path) -> std::path::PathBuf {
                 }
             }
         }
+        self.regroup_copies(&out);
         out
     }
 
@@ -1976,6 +1977,11 @@ pub fn mesh_file(vmf: &std::path::Path) -> std::path::PathBuf {
                 }
             }
             self.sel.extend(objs);
+        }
+        if make_group {
+            // durch die eigene Gruppe pro Kopie überflüssig gewordene Gruppen entfernen
+            let used: BTreeSet<u32> = self.map.all_solids().filter_map(|(_, s)| s.editor.groupid).chain(self.map.entities.iter().filter_map(|e| e.editor.groupid)).collect();
+            self.map.groups.retain(|g| used.contains(&g.id));
         }
         self.status = format!("{copies} Kopie(n) eingefügt");
         self.touch();
@@ -2571,6 +2577,26 @@ pub fn mesh_file(vmf: &std::path::Path) -> std::path::PathBuf {
     }
 
     // ------------------------------------------------------------ Gruppen & Ausblenden
+
+    /// Kopien gehören nicht in die Gruppe des Originals: jede Gruppe, aus der kopiert wurde, bekommt
+    /// für die Kopien eine eigene neue Gruppe (Kopien einer Gruppe bleiben so zusammen gruppiert)
+    pub(crate) fn regroup_copies(&mut self, objs: &[Obj]) {
+        let mut renamed: std::collections::HashMap<u32, u32> = std::collections::HashMap::new();
+        for o in objs {
+            let Some(g) = self.groupid_of(*o) else { continue };
+            let ng = match renamed.get(&g) {
+                Some(n) => *n,
+                None => {
+                    let id = self.map.alloc_id();
+                    let editor = self.map.groups.iter().find(|x| x.id == g).map(|x| x.editor.clone()).unwrap_or_default();
+                    self.map.groups.push(Group { id, editor });
+                    renamed.insert(g, id);
+                    id
+                }
+            };
+            self.set_group(*o, Some(ng));
+        }
+    }
 
     fn set_group(&mut self, o: Obj, g: Option<u32>) {
         match o {
@@ -3379,6 +3405,31 @@ mod tests {
         for s in back.world.solids.iter() {
             assert!(s.polys.iter().all(|p| p.len() >= 3), "entartete Seite nach dem Laden");
         }
+    }
+
+    #[test]
+    fn copies_get_own_group() {
+        let mut ed = Editor::new(crate::fgd::Fgd::builtin());
+        ed.create_block(Aabb::new(DVec3::ZERO, DVec3::splat(64.0)));
+        ed.create_block(Aabb::new(DVec3::new(100.0, 0.0, 0.0), DVec3::new(164.0, 64.0, 64.0)));
+        let (a, b) = (ed.map.world.solids[0].id, ed.map.world.solids[1].id);
+        ed.sel = [Obj::Solid(a), Obj::Solid(b)].into_iter().collect();
+        ed.group_selection();
+        let g = ed.map.world.solids[0].editor.groupid.unwrap();
+        ed.copy();
+        ed.paste();
+        let copies: Vec<Option<u32>> = ed.map.world.solids.iter().filter(|s| s.id != a && s.id != b).map(|s| s.editor.groupid).collect();
+        assert_eq!(copies.len(), 2);
+        assert!(copies[0].is_some() && copies[0] != Some(g), "Kopien in eigener Gruppe");
+        assert_eq!(copies[0], copies[1], "Kopien bleiben zusammen gruppiert");
+        assert_eq!(ed.map.world.solids.iter().filter(|s| s.editor.groupid == Some(g)).count(), 2, "Originalgruppe unverändert");
+        // Shift+Ziehen (an Ort und Stelle duplizieren) ebenso
+        ed.sel = [Obj::Solid(a)].into_iter().collect();
+        ed.duplicate_in_place();
+        let dup = *ed.sel.iter().next().unwrap();
+        let Obj::Solid(d) = dup else { panic!() };
+        assert_ne!(ed.map.solid(d).unwrap().editor.groupid, Some(g));
+        assert!(ed.map.groups.len() >= 3);
     }
 
     #[test]
