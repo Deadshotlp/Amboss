@@ -236,6 +236,8 @@ pub struct Settings {
     pub last_version: String,
     /// Gameplay-Maße eingeblendet
     pub gameplay: bool,
+    /// 2D: Brushes auch über ihre Fläche anklicken (sonst nur Kanten und Mittelpunkt, wie in Hammer)
+    pub select_brush_area: bool,
     /// Workshop-Angaben je Map (Name ohne Endung)
     pub workshop: std::collections::HashMap<String, crate::workshop::WorkshopInfo>,
 }
@@ -299,6 +301,7 @@ impl Default for Settings {
             workshop: Default::default(),
             last_version: String::new(),
             gameplay: false,
+            select_brush_area: false,
         }
     }
 }

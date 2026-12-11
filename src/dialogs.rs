@@ -497,6 +497,9 @@ impl App {
                         crate::i18n::tr("Alle Werkzeuge und Spezialfunktionen")
                     }).small().weak());
                 });
+                ui.add_space(6.0);
+                crate::theme::checkbox(ui, &mut self.settings.select_brush_area, crate::i18n::tr("2D-Ansichten: Brushes auch über ihre Fläche auswählen"))
+                    .on_hover_text(crate::i18n::tr("Aus (Standard, wie Hammer): Brushes nur über Kanten und Mittelpunkt anklicken – so erwischt man nicht ständig große Brushes wie die Skybox. Entities sind immer über ihre ganze Fläche anklickbar. Mehrmals auf dieselbe Stelle klicken wählt nacheinander alle Objekte darunter."));
               }
               if page == 1 {
                 // Spielprofile
@@ -1004,7 +1007,10 @@ impl App {
                             if fav {
                                 ui.painter().text(rect.right_top() + Vec2::new(-6.0, 4.0), Align2::RIGHT_TOP, "★", FontId::proportional(14.0), Color32::GOLD);
                             }
-                            let resp = resp.on_hover_text(name);
+                            let resp = match self.mats.missing_reason(name) {
+                                Some(why) => resp.on_hover_text(format!("{name}\n{}", crate::i18n::tr_dyn(why))),
+                                None => resp.on_hover_text(name),
+                            };
                             if resp.secondary_clicked() {
                                 if fav {
                                     self.settings.favorite_materials.retain(|f| !f.eq_ignore_ascii_case(name));

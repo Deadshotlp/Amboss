@@ -2704,3 +2704,8 @@ Unten ausrichten	Align bottom
 Mitte	Centre
 {} Flächen mit {} ausgewählt	{} faces with {} selected
 {} auf {} Flächen gelegt	{} put on {} faces
+2D-Ansichten: Brushes auch über ihre Fläche auswählen	2D views: also select brushes by clicking their area
+Aus (Standard, wie Hammer): Brushes nur über Kanten und Mittelpunkt anklicken – so erwischt man nicht ständig große Brushes wie die Skybox. Entities sind immer über ihre ganze Fläche anklickbar. Mehrmals auf dieselbe Stelle klicken wählt nacheinander alle Objekte darunter.	Off (default, like Hammer): brushes are only picked by their edges and centre – so you don't keep grabbing big brushes like the skybox. Entities can always be clicked anywhere on their area. Clicking the same spot repeatedly selects every object under it in turn.
+{} Objekte an dieser Stelle – erneut klicken wählt das nächste	{} objects at this spot – click again to select the next
+{}: VTF-Version {}.{} nicht unterstützt	{}: VTF version {}.{} not supported
+{}: VTF-Format {} nicht unterstützt	{}: VTF format {} not supported

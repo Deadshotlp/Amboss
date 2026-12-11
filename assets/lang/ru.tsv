@@ -2702,3 +2702,8 @@ Unten ausrichten	Выровнять по низу
 Mitte	Центр
 {} Flächen mit {} ausgewählt	Выбрано граней: {} с {}
 {} auf {} Flächen gelegt	{} наложено на граней: {}
+2D-Ansichten: Brushes auch über ihre Fläche auswählen	2D-виды: выбирать браши и по их площади
+Aus (Standard, wie Hammer): Brushes nur über Kanten und Mittelpunkt anklicken – so erwischt man nicht ständig große Brushes wie die Skybox. Entities sind immer über ihre ganze Fläche anklickbar. Mehrmals auf dieselbe Stelle klicken wählt nacheinander alle Objekte darunter.	Выкл. (по умолчанию, как в Hammer): браши выбираются только по рёбрам и центру – так не будешь постоянно хватать большие браши вроде скайбокса. Энтити всегда можно щёлкнуть по всей площади. Повторный щелчок в то же место по очереди выбирает все объекты под ним.
+{} Objekte an dieser Stelle – erneut klicken wählt das nächste	Объектов в этом месте: {} – щёлкни ещё раз, чтобы выбрать следующий
+{}: VTF-Version {}.{} nicht unterstützt	{}: версия VTF {}.{} не поддерживается
+{}: VTF-Format {} nicht unterstützt	{}: формат VTF {} не поддерживается

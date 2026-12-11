@@ -2702,3 +2702,8 @@ Unten ausrichten	Alinear abajo
 Mitte	Centro
 {} Flächen mit {} ausgewählt	{} caras con {} seleccionadas
 {} auf {} Flächen gelegt	{} aplicado a {} caras
+2D-Ansichten: Brushes auch über ihre Fläche auswählen	Vistas 2D: seleccionar brushes también por su superficie
+Aus (Standard, wie Hammer): Brushes nur über Kanten und Mittelpunkt anklicken – so erwischt man nicht ständig große Brushes wie die Skybox. Entities sind immer über ihre ganze Fläche anklickbar. Mehrmals auf dieselbe Stelle klicken wählt nacheinander alle Objekte darunter.	Desactivado (predeterminado, como Hammer): los brushes solo se seleccionan por sus aristas y su centro, así no se cogen continuamente brushes grandes como la skybox. Las entidades siempre se pueden pulsar en toda su superficie. Pulsar varias veces en el mismo punto selecciona por turnos todos los objetos que hay debajo.
+{} Objekte an dieser Stelle – erneut klicken wählt das nächste	{} objetos en este punto: pulsa otra vez para seleccionar el siguiente
+{}: VTF-Version {}.{} nicht unterstützt	{}: versión de VTF {}.{} no compatible
+{}: VTF-Format {} nicht unterstützt	{}: formato de VTF {} no compatible

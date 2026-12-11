@@ -2534,6 +2534,7 @@ impl eframe::App for App {
         }
         self.ed.map_limit = self.settings.limit();
         self.ed.gameplay = self.settings.gameplay;
+        self.ed.pick_brush_area = self.settings.select_brush_area;
         self.update_inner(ctx);
         // Sprach-Prüfung: AMBOSS_I18N_AUDIT=<datei> schreibt jeden gezeichneten Text (einmalig) in die Datei
         if let Some(out) = std::env::var_os("AMBOSS_I18N_AUDIT") {

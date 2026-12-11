@@ -68,6 +68,20 @@ pub fn fmt_num(v: f64) -> String {
     }
 }
 
+/// Zahl mit bis zu 6 Nachkommastellen (für Ebenenpunkte in der VMF)
+fn fmt_num6(v: f64) -> String {
+    let r = (v * 1e6).round() / 1e6;
+    if r == 0.0 {
+        "0".into()
+    } else {
+        format!("{r}")
+    }
+}
+
+fn fmt_plane_pt(v: DVec3) -> String {
+    format!("{} {} {}", fmt_num6(v.x), fmt_num6(v.y), fmt_num6(v.z))
+}
+
 pub fn fmt_vec(v: DVec3) -> String {
     format!("{} {} {}", fmt_num(v.x), fmt_num(v.y), fmt_num(v.z))
 }
@@ -413,21 +427,16 @@ impl Solid {
         let polys = self.polys.clone();
         let mirrored = x.m.determinant() < 0.0;
         for (side, poly) in self.sides.iter_mut().zip(polys.iter()) {
-            let old_n = Plane::from_points(&side.plane_pts).map(|p| p.normal).unwrap_or(DVec3::Z);
-            let n = x.normal(old_n);
             let reference = poly.first().copied().unwrap_or(side.plane_pts[0]);
-            if poly.len() >= 3 {
-                let moved: Vec<DVec3> = poly.iter().map(|p| x.apply(*p)).collect();
-                if let Some(pts) = plane_points_for(n, &moved) {
-                    side.plane_pts = pts;
-                }
-            } else {
-                let mut pts = side.plane_pts.map(|p| x.apply(p));
-                if mirrored {
-                    pts.reverse();
-                }
-                side.plane_pts = pts;
+            // Die drei Ebenenpunkte selbst transformieren: eine affine Abbildung bildet Ebenen exakt
+            // auf Ebenen ab. Früher wurden sie aus den (auf ganze Zahlen eingerasteten) Eckpunkten neu
+            // bestimmt – bei schrägen, schmalen Brushes kippte die Ebene dadurch minimal, und Hammer
+            // meldete den Brush nach dem Einfügen als fehlerhaft.
+            let mut pts = side.plane_pts.map(|p| x.apply(p));
+            if mirrored {
+                pts.reverse();
             }
+            side.plane_pts = pts;
             if tex_lock {
                 transform_tex_axis(&mut side.uaxis, x, reference, scale_lock);
                 transform_tex_axis(&mut side.vaxis, x, reference, scale_lock);
@@ -785,6 +794,42 @@ impl Map {
             return None;
         }
         self.solid_from_planes(&planes, material, tex_scale)
+    }
+
+    /// Seiten ohne Fläche (überflüssige Ebenen) aus allen Brushes entfernen. Hammer lädt solche
+    /// Brushes nicht („solid(s) were not loaded correctly“); die übrigen Ebenen bleiben unverändert.
+    /// Liefert die Anzahl bereinigter Brushes.
+    pub fn drop_empty_sides(&mut self) -> usize {
+        let needs = |s: &Solid| s.is_valid() && !s.has_disp() && s.polys.iter().any(|p| p.len() < 3);
+        let fix = |s: &mut Solid| {
+            let polys = s.polys.clone();
+            let mut keep = Vec::new();
+            for (side, poly) in std::mem::take(&mut s.sides).into_iter().zip(polys) {
+                if poly.len() >= 3 {
+                    keep.push(side);
+                }
+            }
+            s.sides = keep;
+            s.update_geometry();
+        };
+        let mut n = 0;
+        for s in self.world.solids.iter_mut() {
+            if needs(s) {
+                fix(s);
+                n += 1;
+            }
+        }
+        for e in self.entities.iter_mut() {
+            if e.solids.iter().any(|s| needs(s)) {
+                for s in e.solids.iter_mut() {
+                    if needs(s) {
+                        fix(s);
+                        n += 1;
+                    }
+                }
+            }
+        }
+        n
     }
 
     /// Neue IDs für einen kopierten Solid vergeben
@@ -1175,7 +1220,8 @@ fn write_side(s: &Side) -> KvBlock {
     let mut b = KvBlock::new("side");
     b.push("id", s.id.to_string());
     let p = &s.plane_pts;
-    b.push("plane", format!("({}) ({}) ({})", fmt_vec(p[0]), fmt_vec(p[1]), fmt_vec(p[2])));
+    // Ebenenpunkte genauer als andere Zahlen: schon kleine Rundungen kippen schräge Ebenen
+    b.push("plane", format!("({}) ({}) ({})", fmt_plane_pt(p[0]), fmt_plane_pt(p[1]), fmt_plane_pt(p[2])));
     b.push("material", s.material.clone());
     b.push("uaxis", s.uaxis.to_vmf());
     b.push("vaxis", s.vaxis.to_vmf());

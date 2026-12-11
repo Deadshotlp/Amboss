@@ -519,6 +519,8 @@ pub struct Editor {
     pub map_limit: f64,
     /// Gameplay-Maße (Spielerfigur, Sprung-/Duckhöhe) in den Ansichten einblenden
     pub gameplay: bool,
+    /// 2D-Auswahl: Brushes auch über ihre Fläche treffen (Einstellung)
+    pub pick_brush_area: bool,
     clip_cache: std::cell::RefCell<Option<([u64; 4], ClipMode, u64, Vec<Solid>, Vec<Solid>)>>,
     /// Clip mit drei Punkten (in der 3D-Ansicht gesetzt)
     pub clip3: Vec<DVec3>,
@@ -614,6 +616,7 @@ impl Editor {
             nav_show: true,
             map_limit: 16384.0,
             gameplay: false,
+            pick_brush_area: false,
             clip_cache: std::cell::RefCell::new(None),
             clip3: Vec::new(),
             sky_edit: None,
@@ -671,6 +674,7 @@ impl Editor {
 
     pub fn save(&mut self, path: PathBuf) -> Result<(), String> {
         self.map.grid = self.grid;
+        self.map.drop_empty_sides();
         self.map.view_filter = self.auto_vis.hidden_list();
         let text = self.map.to_vmf();
         if path.exists() {
@@ -1282,9 +1286,15 @@ pub fn mesh_file(vmf: &std::path::Path) -> std::path::PathBuf {
                 }
             }
         };
+        // Brushes nur über Kanten und Mittelpunkt (wie in Hammer) – sonst trifft man in der Draufsicht
+        // ständig große Brushes wie die Skybox; Einstellung „über die Fläche“ schaltet das alte Verhalten ein
+        let area = self.pick_brush_area;
         for s in &self.map.world.solids {
             if self.is_visible_solid(None, s) && !self.is_locked_solid(None, s) {
-                consider(Obj::Solid(s.id), &s.bounds, if edge_hit(s) { 1e-6 } else { 1.0 });
+                let edge = edge_hit(s);
+                if edge || area {
+                    consider(Obj::Solid(s.id), &s.bounds, if edge { 1e-6 } else { 1.0 });
+                }
             }
         }
         for e in &self.map.entities {
@@ -1294,7 +1304,10 @@ pub fn mesh_file(vmf: &std::path::Path) -> std::path::PathBuf {
             if e.is_brush_entity() {
                 for s in &e.solids {
                     if self.is_visible_solid(Some(e), s) {
-                        consider(self.obj_for(Some(e.id), s.id), &s.bounds, if edge_hit(s) { 1e-6 } else { 1.0 });
+                        let edge = edge_hit(s);
+                        if edge || area {
+                            consider(self.obj_for(Some(e.id), s.id), &s.bounds, if edge { 1e-6 } else { 1.0 });
+                        }
                     }
                 }
             } else {
@@ -3330,6 +3343,44 @@ pub fn merge_instance(target: &mut Map, inst: &Map, e: &Entity, tex_lock: bool) 
 mod tests {
     use super::*;
 
+    /// Einfügen verschiebt die Ebenen exakt (früher aus eingerasteten Eckpunkten neu bestimmt →
+    /// schräge, schmale Brushes kippten minimal und Hammer meldete sie als fehlerhaft)
+    #[test]
+    fn paste_keeps_planes_exact() {
+        let mut ed = Editor::new(crate::fgd::Fgd::builtin());
+        let rot = glam::DQuat::from_rotation_z(17f64.to_radians()) * glam::DQuat::from_rotation_x(23f64.to_radians());
+        let pts: Vec<DVec3> = Aabb::new(DVec3::new(-256.0, -8.0, -2.0), DVec3::new(256.0, 8.0, 2.0)).corners().iter().map(|p| rot * *p + DVec3::new(100.3, 50.7, 10.0)).collect();
+        let s = ed.map.solid_from_points(&pts, "DEV/GRAYGRID", 0.25).unwrap();
+        let orig: Vec<crate::geometry::Plane> = s.planes.iter().map(|p| p.unwrap()).collect();
+        let id = s.id;
+        ed.map.world.solids.push(s.into());
+        ed.sel = [Obj::Solid(id)].into_iter().collect();
+        ed.copy();
+        ed.paste();
+        let off = DVec3::new(ed.grid, ed.grid, 0.0);
+        let pasted = ed.map.world.solids.iter().find(|x| x.id != id).unwrap();
+        for (a, b) in orig.iter().zip(pasted.planes.iter()) {
+            let b = b.unwrap();
+            assert!((a.normal - b.normal).length() < 1e-9, "Normale gekippt: {:?} → {:?}", a.normal, b.normal);
+            assert!((a.dist + a.normal.dot(off) - b.dist).abs() < 1e-6);
+        }
+        // überflüssige Ebene (liegt außerhalb, berührt den Brush nicht) wird beim Speichern entfernt
+        let extra = {
+            let p = ed.map.world.solids[0].planes[0].unwrap();
+            ed.map.side_from_plane(crate::geometry::Plane { normal: p.normal, dist: p.dist + 50.0 }, "DEV/GRAYGRID", 0.25)
+        };
+        ed.map.world.solids[0].sides.push(extra);
+        ed.map.world.solids[0].update_geometry();
+        assert!(ed.map.world.solids[0].polys.iter().any(|p| p.len() < 3));
+        assert_eq!(ed.map.drop_empty_sides(), 1);
+        assert!(ed.map.world.solids[0].polys.iter().all(|p| p.len() >= 3));
+        // nach Speichern und Laden: jede Seite hat eine echte Fläche (wie Hammer prüft)
+        let back = crate::map::Map::from_vmf(&ed.map.to_vmf()).unwrap();
+        for s in back.world.solids.iter() {
+            assert!(s.polys.iter().all(|p| p.len() >= 3), "entartete Seite nach dem Laden");
+        }
+    }
+
     #[test]
     fn brush_class_gets_box() {
         let mut ed = Editor::new(crate::fgd::Fgd::builtin());
@@ -3528,8 +3579,16 @@ mod tests {
         // Klick auf die Kante des Bodens (Top-Ansicht) trifft den Boden, obwohl der Block kleiner ist
         let hits = ed.pick_2d(Axis2D::Top, DVec2::new(-512.0, 100.0), 2.0);
         assert_eq!(hits[0], Obj::Solid(floor));
-        let hits = ed.pick_2d(Axis2D::Top, DVec2::new(30.0, 30.0), 2.0);
+        // Klick in die Fläche des Blocks trifft nichts (nur Kanten/Mitte), auf der Kante den Block
+        assert!(ed.pick_2d(Axis2D::Top, DVec2::new(30.0, 20.0), 2.0).is_empty());
+        let hits = ed.pick_2d(Axis2D::Top, DVec2::new(64.0, 20.0), 2.0);
         assert_eq!(hits[0], Obj::Solid(small));
+        // Mittelpunkt trifft ebenfalls
+        assert_eq!(ed.pick_2d(Axis2D::Top, DVec2::new(32.0, 32.0), 2.0)[0], Obj::Solid(small));
+        // altes Verhalten per Einstellung: Fläche trifft, kleinster zuerst
+        ed.pick_brush_area = true;
+        assert_eq!(ed.pick_2d(Axis2D::Top, DVec2::new(30.0, 20.0), 2.0), vec![Obj::Solid(small), Obj::Solid(floor)]);
+        ed.pick_brush_area = false;
         // Einrasten an Eckpunkten: Blockecke (0,0) in die Nähe der Bodenecke (-512,-512) ziehen
         ed.sel = [Obj::Solid(small)].into_iter().collect();
         let (pts, ids) = ed.selection_points();

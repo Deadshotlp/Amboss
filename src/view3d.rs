@@ -1881,7 +1881,12 @@ impl Renderer {
             // 3. Transparente Flächen (Tool-Texturen, Glas, Decals, Overlays, Sprites)
             gl.depth_mask(false);
             if !f.wireframe {
+                // gleiche Tiefenverschiebung wie die undurchsichtigen Flächen – sonst scheinen Glasflächen
+                // bei flachem Blickwinkel zackig durch Rahmen und Wände, die sie berühren
+                gl.enable(glow::POLYGON_OFFSET_FILL);
+                gl.polygon_offset(1.0, 1.0);
                 self.draw_batches(gl, &self.bufs[1], &self.batches[1], 1, 0, Some(&frustum));
+                gl.disable(glow::POLYGON_OFFSET_FILL);
             }
             self.draw_batches(gl, &self.bufs[7], &f.dyn_batches, 1, 1, None);
             gl.blend_func(glow::SRC_ALPHA, glow::ONE);

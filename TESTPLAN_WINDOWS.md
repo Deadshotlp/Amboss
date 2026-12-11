@@ -243,7 +243,7 @@ Für jede Optimierung: zuerst **„Nur prüfen“**, Markierungen ansehen, dann 
 | O11 | worldspawn `skyname` = `sky_day01_01` (bzw. eigener Himmel), Ansicht → Himmel-Vorschau | Himmel rundum richtig ausgerichtet (Horizont unten, Sonne wie im Spiel) – mit dem Spiel vergleichen |
 | O12 | `env_fog_controller` mit fogenable 1, Farbe, Start/Ende | Entfernte Flächen gehen in die Nebelfarbe über; Ansicht → Nebel schaltet ab |
 | O13 | `move_rope` mit NextKey auf `keyframe_rope`, Slack 50 | Seil hängt durch wie im Spiel, mit Seil-Textur; in 2D als Linie |
-| O14 | Version prüfen | „0.18.3“ neben dem Logo, im Fenstertitel und unter Hilfe → Über Amboss |
+| O14 | Version prüfen | „0.18.4“ neben dem Logo, im Fenstertitel und unter Hilfe → Über Amboss |
 | O15 | Hilfe → Tutorial…, Kapitel 6–9 mit echten Inhalten durchspielen (auch „Zeig es mir“) | Jeder Schritt wird erkannt; Gelände, Himmel, Nebel, Partikel, Overlay, Decal sehen richtig aus |
 | O16 | Trigger mit Output: Ziel-Feld anklicken und einen Buchstaben tippen | Liste passender Namen mit Klasse; Pfeiltasten + Enter oder Klick übernimmt |
 | O17 | Generatoren → Räume mit Höhenstufen 2, eigenen Texturen für Boden/Wände/Decke → Erzeugen → Kompilieren & starten | Kein Leck; Räume unterschiedlich hoch, Treppen in den Gängen begehbar; Texturen wie gewählt |
@@ -442,6 +442,17 @@ Für jede Optimierung: zuerst **„Nur prüfen“**, Markierungen ansehen, dann 
 | AC3 | „Nodraw anwenden“, dann Strg+Z | Flächen werden nodraw, Rückgängig stellt sie wieder her |
 | AC4 | UV-Vektor U von 1 0 0 auf 0 1 0 ändern | Textur dreht sich auf der Fläche |
 | AC5 | Ausrichten-Kreuz ↑ ← ● → ↓ und „Einpassen“ | Textur springt an die jeweilige Kante bzw. füllt die Fläche genau einmal |
+
+## AD. Version 0.18.4
+
+| Nr. | Schritt | Erwartung |
+|---|---|---|
+| AD1 | Schrägen, schmalen Brush (z. B. Streifen auf einer geneigten Fläche) kopieren und einfügen (Strg+C/V), speichern, VMF in Hammer++ öffnen | Keine Meldung „solid(s) were not loaded correctly“ |
+| AD2 | Draufsicht: in die Fläche eines großen Brushes (z. B. Skybox) klicken | Nichts wird ausgewählt; Klick auf die Kante oder das Kreuz in der Mitte wählt ihn |
+| AD3 | Klick auf eine Stelle, an der sich mehrere Objekte überlagern, dann mehrmals auf dieselbe Stelle | Nacheinander werden alle Objekte ausgewählt, Statuszeile nennt die Anzahl |
+| AD4 | Ausgewählten Brush innerhalb seines Rahmens (nicht auf der Kante) greifen und ziehen | Er wird verschoben |
+| AD5 | Fenster mit Glas (z. B. glass/glasswindow…) in 3D aus flachem Winkel ansehen | Kein zackiges Flimmern an den Rahmen |
+| AD6 | Im Textur-Browser über eine rosa (fehlende) Textur fahren | Tooltip nennt den Grund (VMT/VTF nicht gefunden, Format …) – bitte mit Materialnamen melden |
 
 ## L. Nach dem Test
 

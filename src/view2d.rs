@@ -28,6 +28,8 @@ pub struct View2D {
     pub center: DVec2,
     pub zoom: f64,
     drag: Option<Drag>,
+    /// letzter Auswahl-Klick (Bildschirmposition) – erneuter Klick dort wählt das nächste Objekt darunter
+    last_click: Option<egui::Pos2>,
     /// Grafikkarten-Renderer: zeichnet die (nicht ausgewählten) Brush-Kanten aus einem Puffer
     pub gl: Option<std::sync::Arc<std::sync::Mutex<crate::view3d::Renderer>>>,
 }
@@ -201,7 +203,7 @@ fn dashed_rect(p: &egui::Painter, r: Rect, stroke: Stroke) {
 
 impl View2D {
     pub fn new(axis: Axis2D) -> Self {
-        View2D { axis, center: DVec2::new(0.0, if axis == Axis2D::Top { 0.0 } else { 128.0 }), zoom: 0.5, drag: None, gl: None }
+        View2D { axis, center: DVec2::new(0.0, if axis == Axis2D::Top { 0.0 } else { 128.0 }), zoom: 0.5, drag: None, last_click: None, gl: None }
     }
 
     fn to_screen(&self, rect: Rect, w: DVec2) -> Pos2 {
@@ -363,7 +365,10 @@ impl View2D {
                                 ed.select(Some(*o), ctrl);
                             }
                         }
-                        if !hits.is_empty() {
+                        // Brushes werden nur über Kanten getroffen – innerhalb des Auswahlrahmens lässt
+                        // sich die Auswahl trotzdem überall greifen und verschieben
+                        let in_sel = sel_rect.is_some_and(|r| r.contains(press)) && !ctrl;
+                        if !hits.is_empty() || in_sel {
                             // Shift+Ziehen dupliziert die Auswahl (wie in Hammer/TrenchBroom)
                             let began = shift && ed.duplicate_in_place() > 0;
                             self.drag = Some(Drag::Move { start: wpress, applied: DVec2::ZERO, began });
@@ -696,8 +701,21 @@ impl View2D {
                     Tool::Measure => {}
                     Tool::Select | Tool::Face | Tool::Block | Tool::Disp | Tool::Clip | Tool::Cordon | Tool::Camera | Tool::Overlay => {
                         let hits = ed.pick_2d(self.axis, mw, tol);
-                        let first = hits.first().copied();
-                        if ed.pick_target.is_some() {
+                        let mut first = hits.first().copied();
+                        // erneuter Klick auf dieselbe Stelle: nächstes Objekt darunter (überlappende Brushes)
+                        let here = hover.unwrap();
+                        let again = self.last_click.is_some_and(|p| p.distance(here) <= 4.0);
+                        self.last_click = Some(here);
+                        let cycle = again && !ctrl && hits.len() > 1 && ed.sel.len() == 1 && ed.pick_target.is_none();
+                        if cycle {
+                            if let Some(i) = hits.iter().position(|o| ed.sel.contains(o)) {
+                                first = Some(hits[(i + 1) % hits.len()]);
+                            }
+                        }
+                        if cycle && first.is_some_and(|o| !ed.sel.contains(&o)) {
+                            ed.select(first, false);
+                            ed.status = crate::i18n::tr_dyn(&format!("{} Objekte an dieser Stelle – erneut klicken wählt das nächste", hits.len()));
+                        } else if ed.pick_target.is_some() {
                             ed.select(first, false);
                         } else if first.is_some_and(|o| ed.sel.contains(&o)) && !ctrl && ed.tool == Tool::Select {
                             ed.xmode = ed.xmode.next();

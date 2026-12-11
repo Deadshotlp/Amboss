@@ -1,5 +1,12 @@
 # Änderungen
 
+## 0.18.4
+
+- **Behoben: Kopierte Brushes meldete Hammer als fehlerhaft** („solid(s) were not loaded correctly“). Beim Einfügen wurden die Ebenen jeder Seite aus den – auf ganze Zahlen eingerasteten – Eckpunkten neu bestimmt; bei schrägen, schmalen Brushes kippten sie dadurch minimal. Jetzt werden die Ebenenpunkte selbst verschoben bzw. gedreht (exakt), in der VMF mit bis zu 6 Nachkommastellen gespeichert, und Seiten ohne Fläche (überflüssige Ebenen, die Hammer ebenfalls ablehnt) werden beim Speichern entfernt
+- **2D-Ansichten: Brushes nur noch über Kanten und Mittelpunkt auswählen** (wie in Hammer) – man erwischt nicht mehr ständig große Brushes wie die Skybox. Entities sind weiter über ihre ganze Fläche anklickbar, eine Auswahl lässt sich innerhalb ihres Rahmens überall greifen und verschieben. Liegen mehrere Objekte übereinander, wählt ein erneuter Klick auf dieselbe Stelle das nächste. Das alte Verhalten gibt es unter Einstellungen → Oberfläche („Brushes auch über ihre Fläche auswählen“)
+- **Glas und andere durchsichtige Texturen** flimmerten im 3D-Fenster bei flachem Blickwinkel zackig durch Rahmen und Wände: sie bekommen jetzt dieselbe Tiefenverschiebung wie undurchsichtige Flächen
+- **Fehlende Texturen:** Fährt man im Textur-Browser über eine fehlende Textur (oder schaut in die Flächen-Einstellungen), steht dort jetzt der Grund – VMT nicht gefunden, VTF nicht gefunden oder VTF-Format nicht unterstützt
+
 ## 0.18.3
 
 **Flächen-Einstellungen wie das Face Edit Sheet in Hammer**

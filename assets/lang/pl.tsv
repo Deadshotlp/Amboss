@@ -2702,3 +2702,8 @@ Unten ausrichten	Wyrównaj do dołu
 Mitte	Środek
 {} Flächen mit {} ausgewählt	Zaznaczono {} ścian z {}
 {} auf {} Flächen gelegt	{} nałożono na {} ścian
+2D-Ansichten: Brushes auch über ihre Fläche auswählen	Widoki 2D: zaznaczaj brushe także przez ich powierzchnię
+Aus (Standard, wie Hammer): Brushes nur über Kanten und Mittelpunkt anklicken – so erwischt man nicht ständig große Brushes wie die Skybox. Entities sind immer über ihre ganze Fläche anklickbar. Mehrmals auf dieselbe Stelle klicken wählt nacheinander alle Objekte darunter.	Wyłączone (domyślnie, jak w Hammerze): brushe zaznacza się tylko krawędziami i środkiem – dzięki temu nie łapie się ciągle dużych brushy jak skybox. Encje zawsze można kliknąć w dowolnym miejscu ich obszaru. Kilkukrotne kliknięcie w to samo miejsce zaznacza po kolei wszystkie obiekty pod spodem.
+{} Objekte an dieser Stelle – erneut klicken wählt das nächste	{} obiektów w tym miejscu – kliknij ponownie, aby zaznaczyć następny
+{}: VTF-Version {}.{} nicht unterstützt	{}: wersja VTF {}.{} nie jest obsługiwana
+{}: VTF-Format {} nicht unterstützt	{}: format VTF {} nie jest obsługiwany

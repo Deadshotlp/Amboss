@@ -2702,3 +2702,8 @@ Unten ausrichten	Aligner en bas
 Mitte	Centre
 {} Flächen mit {} ausgewählt	{} faces avec {} sélectionnées
 {} auf {} Flächen gelegt	{} appliqué à {} faces
+2D-Ansichten: Brushes auch über ihre Fläche auswählen	Vues 2D : sélectionner aussi les brushes par leur surface
+Aus (Standard, wie Hammer): Brushes nur über Kanten und Mittelpunkt anklicken – so erwischt man nicht ständig große Brushes wie die Skybox. Entities sind immer über ihre ganze Fläche anklickbar. Mehrmals auf dieselbe Stelle klicken wählt nacheinander alle Objekte darunter.	Désactivé (par défaut, comme Hammer) : les brushes ne se sélectionnent que par leurs arêtes et leur centre – on n’attrape plus sans cesse de grandes brushes comme la skybox. Les entités restent cliquables sur toute leur surface. Cliquer plusieurs fois au même endroit sélectionne tour à tour chaque objet en dessous.
+{} Objekte an dieser Stelle – erneut klicken wählt das nächste	{} objets à cet endroit – cliquer à nouveau sélectionne le suivant
+{}: VTF-Version {}.{} nicht unterstützt	{} : version VTF {}.{} non prise en charge
+{}: VTF-Format {} nicht unterstützt	{} : format VTF {} non pris en charge

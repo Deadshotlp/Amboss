@@ -116,6 +116,8 @@ pub struct MaterialSystem {
     pub generation: u64,
     pending: usize,
     pub messages: Vec<String>,
+    /// Warum ein Material fehlt (VMT/VTF nicht gefunden, Format unbekannt …) – für Hinweise in der Oberfläche
+    reasons: HashMap<String, String>,
 }
 
 /// Entfernt Plattform-Bedingungen wie [$X360] / [!$PS3] aus VMT-Text
@@ -464,6 +466,7 @@ impl MaterialSystem {
             generation: 0,
             pending: 0,
             messages: Vec::new(),
+            reasons: HashMap::new(),
         }
     }
 
@@ -510,6 +513,7 @@ impl MaterialSystem {
     fn set_fs_inner(&mut self, fs: GameFs, list: Option<Vec<String>>) {
         self.messages = fs.messages.clone();
         self.states.clear();
+        self.reasons.clear();
         self.thumbs.clear();
         self.uploads.clear();
         self.pending = 0;
@@ -631,12 +635,18 @@ impl MaterialSystem {
     pub fn forget(&mut self, name: &str) {
         let k = normalize(name);
         self.states.remove(&k);
+        self.reasons.remove(&k);
         self.thumbs.remove(&k);
         if !self.list.contains(&k) {
             self.list.push(k);
             self.list.sort();
         }
         self.generation += 1;
+    }
+
+    /// Grund, warum das Material fehlt (falls bekannt)
+    pub fn missing_reason(&self, name: &str) -> Option<&str> {
+        self.reasons.get(&normalize(name)).map(|s| s.as_str())
     }
 
     pub fn is_missing(&self, name: &str) -> bool {
@@ -680,6 +690,7 @@ impl MaterialSystem {
                     let (name, msg) = e.split_once('\u{0}').unwrap_or(("", &e));
                     if !name.is_empty() {
                         self.states.insert(name.to_string(), State::Missing);
+                        self.reasons.insert(name.to_string(), msg.to_string());
                     }
                     if self.messages.len() < 50 {
                         self.messages.push(msg.to_string());

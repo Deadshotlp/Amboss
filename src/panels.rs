@@ -523,6 +523,9 @@ impl App {
                 if let Some((w, h)) = info {
                     ui.label(RichText::new(format!("{w} × {h}")).size(11.5).color(th.text3));
                 }
+                if let Some(why) = self.mats.missing_reason(&side.material) {
+                    ui.label(RichText::new(crate::i18n::tr_dyn(why)).size(11.0).color(th.warn));
+                }
             });
         });
         ui.horizontal_wrapped(|ui| {
