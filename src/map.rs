@@ -78,6 +78,16 @@ fn fmt_num6(v: f64) -> String {
     }
 }
 
+/// Zahl ohne sichtbare Rundung (Texturachsen: Skalierungen wie 0.0625 oder 0.1953125 müssen exakt bleiben)
+fn fmt_num_exact(v: f64) -> String {
+    let r = (v * 1e9).round() / 1e9;
+    if r == 0.0 {
+        "0".into()
+    } else {
+        format!("{r}")
+    }
+}
+
 fn fmt_plane_pt(v: DVec3) -> String {
     format!("{} {} {}", fmt_num6(v.x), fmt_num6(v.y), fmt_num6(v.z))
 }
@@ -116,11 +126,11 @@ impl TexAxis {
     pub fn to_vmf(&self) -> String {
         format!(
             "[{} {} {} {}] {}",
-            fmt_num(self.axis.x),
-            fmt_num(self.axis.y),
-            fmt_num(self.axis.z),
-            fmt_num(self.shift),
-            fmt_num(self.scale)
+            fmt_num_exact(self.axis.x),
+            fmt_num_exact(self.axis.y),
+            fmt_num_exact(self.axis.z),
+            fmt_num_exact(self.shift),
+            fmt_num_exact(self.scale)
         )
     }
 
@@ -1309,6 +1319,16 @@ impl Map {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn tex_axis_keeps_precision() {
+        for src in ["[0.707107 0.707107 0 -12.4521] 0.0625", "[0.92388 0.382683 0 3.5] 0.1953125", "[1 0 0 0] 0.25"] {
+            let a = TexAxis::parse(src).unwrap();
+            let b = TexAxis::parse(&a.to_vmf()).unwrap();
+            assert_eq!(a, b, "{src} → {}", a.to_vmf());
+        }
+        assert_eq!(TexAxis::parse("[1 0 0 0] 0.25").unwrap().to_vmf(), "[1 0 0 0] 0.25");
+    }
 
     #[test]
     fn fast_translate_matches_full_rebuild() {

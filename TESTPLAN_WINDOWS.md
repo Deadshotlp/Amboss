@@ -460,6 +460,7 @@ Für jede Optimierung: zuerst **„Nur prüfen“**, Markierungen ansehen, dann 
 |---|---|---|
 | AE1 | Zwei Brushes gruppieren (Strg+G), kopieren, einfügen; dann im Gruppen-Modus ein Original anklicken | Nur die Originale werden ausgewählt; ein Klick auf eine Kopie wählt nur die beiden Kopien |
 | AE2 | Gruppiertes Objekt mit Shift+Ziehen duplizieren | Die Kopie gehört nicht zur Gruppe des Originals |
+| AE0 | Eine Map mit Texturen in kleiner Skalierung (z. B. 0.0625) oder auf schrägen Flächen in Amboss öffnen, speichern, in Hammer öffnen | Texturen liegen genau wie vorher; in der VMF steht z. B. weiter `"uaxis" "[0.707107 0.707107 0 -12.4521] 0.0625"` |
 | AE3 | Textur-Werkzeug, Textur wählen, rechte Maustaste halten und über mehrere Wände ziehen | Alle überfahrenen Flächen bekommen die Textur; ein Strg+Z nimmt den ganzen Strich zurück |
 
 ## L. Nach dem Test

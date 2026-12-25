@@ -2,6 +2,7 @@
 
 ## 0.18.5
 
+- **Behoben: Texturen verrutschten nach dem Speichern in Amboss** (in Hammer und im Spiel sichtbar). Die Texturachsen wurden mit nur 3 Nachkommastellen in die VMF geschrieben – aus einer Skalierung von 0.0625 wurde 0.063, schräge Achsen wie 0.707107 wurden zu 0.707. Je weiter eine Fläche vom Nullpunkt der Map entfernt ist, desto weiter wanderte die Textur. Jetzt werden Achsen, Verschiebung und Skalierung ohne sichtbare Rundung gespeichert; eine schon mit Amboss gespeicherte Map lässt sich nur aus einem Stand wiederherstellen, der zuletzt in Hammer gespeichert wurde (z. B. die .vmx-Sicherung, wenn Amboss die Map erst einmal gespeichert hat)
 - **Kopien landen nicht mehr in der Gruppe des Originals:** Beim Einfügen (Strg+V, Inhalte einfügen, Prefabs) und beim Duplizieren mit Shift+Ziehen bekommen die Kopien eine eigene neue Gruppe – Kopien einer Gruppe bleiben untereinander gruppiert, die Originalgruppe bleibt unverändert
 - **Textur malen:** Im Textur-Werkzeug die rechte Maustaste gedrückt halten und über Flächen ziehen – jede überfahrene Fläche bekommt die aktuelle Textur, alles zusammen ein Rückgängig-Schritt (Rechtsklick auf eine einzelne Fläche geht wie bisher; ist „Umsehen“ auf die rechte Maustaste gelegt, bleibt Ziehen das Umsehen)
 
