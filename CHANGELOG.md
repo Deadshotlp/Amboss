@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.18.6
+
+- **Behoben: Windows-Version 0.18.5 startete nicht.** Die Windows-Version wurde mit einer neuen Rust-Version (1.101.0, erschienen drei Tage vorher) gebaut. Am Amboss-Code hat sich beim Start nichts geändert, deshalb ist die neue Rust-Version die wahrscheinlichste Ursache. Die Builds verwenden jetzt fest Rust 1.100.1, mit der 0.18.4 gebaut wurde. Inhaltlich ist 0.18.6 gleich 0.18.5 (Texturachsen ohne Rundung, Kopien in eigener Gruppe, Textur malen)
+- **Update sicherer:** Bevor Amboss die Programmdatei austauscht, startet es die neue Version einmal zur Probe (`--version`). Läuft sie nicht, etwa weil der Virenscanner sie blockiert, wird das Update abgebrochen und die bisherige Version bleibt
+- **Absturzbericht:** Stürzt Amboss ab oder lässt sich das Fenster nicht öffnen, schreibt es `crash.log` in den Einstellungsordner (Windows: `%APPDATA%\Amboss\data\crash.log`) und zeigt eine Meldung mit dem Pfad, statt einfach nicht zu starten
+
 ## 0.18.5
 
 - **Behoben: Texturen verrutschten nach dem Speichern in Amboss** (in Hammer und im Spiel sichtbar). Die Texturachsen wurden mit nur 3 Nachkommastellen in die VMF geschrieben – aus einer Skalierung von 0.0625 wurde 0.063, schräge Achsen wie 0.707107 wurden zu 0.707. Je weiter eine Fläche vom Nullpunkt der Map entfernt ist, desto weiter wanderte die Textur. Jetzt werden Achsen, Verschiebung und Skalierung ohne sichtbare Rundung gespeichert; eine schon mit Amboss gespeicherte Map lässt sich nur aus einem Stand wiederherstellen, der zuletzt in Hammer gespeichert wurde (z. B. die .vmx-Sicherung, wenn Amboss die Map erst einmal gespeichert hat)

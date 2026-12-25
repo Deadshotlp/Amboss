@@ -205,18 +205,49 @@ pub fn cleanup() {
     }
 }
 
-/// Neue Programmdatei an die Stelle von `exe` setzen (alte wird umbenannt)
-pub fn replace_exe(exe: &Path, new_bytes: &[u8]) -> Result<(), String> {
+/// Probestart der neuen Programmdatei (`--version`, höchstens 60 s – der Virenscanner
+/// prüft eine neue Datei beim ersten Start oft einige Sekunden lang)
+fn probe(tmp: &Path) -> Result<(), String> {
+    let mut c = Command::new(tmp);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        c.creation_flags(0x0800_0000);
+    }
+    let mut child = c.arg("--version").stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).spawn().map_err(|e| format!("Neue Version lässt sich nicht starten ({e}) – evtl. vom Virenscanner blockiert. Update abgebrochen, die bisherige Version bleibt."))?;
+    let t0 = std::time::Instant::now();
+    loop {
+        match child.try_wait() {
+            Ok(Some(st)) if st.success() => return Ok(()),
+            Ok(Some(st)) => return Err(format!("Neue Version startet nicht ({st}). Update abgebrochen, die bisherige Version bleibt.")),
+            Ok(None) if t0.elapsed().as_secs() < 60 => std::thread::sleep(std::time::Duration::from_millis(200)),
+            _ => {
+                let _ = child.kill();
+                return Err("Neue Version reagiert nicht. Update abgebrochen, die bisherige Version bleibt.".into());
+            }
+        }
+    }
+}
+
+/// Neue Programmdatei an die Stelle von `exe` setzen (alte wird umbenannt).
+/// Mit `check` wird die neue Datei vorher einmal zur Probe gestartet.
+pub fn replace_exe(exe: &Path, new_bytes: &[u8], check: bool) -> Result<(), String> {
     if new_bytes.len() < 1_000_000 {
         return Err("Heruntergeladene Datei ist zu klein – Update abgebrochen".into());
     }
     let dir = exe.parent().ok_or("Programmordner unbekannt")?;
-    let tmp = dir.join(".amboss_update.tmp");
+    let tmp = dir.join(if cfg!(windows) { "amboss.update.exe" } else { ".amboss_update.tmp" });
     std::fs::write(&tmp, new_bytes).map_err(|e| format!("Kein Schreibrecht im Programmordner ({e}). Bitte das Paket von der Release-Seite laden und entpacken."))?;
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
         let _ = std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(0o755));
+    }
+    if check {
+        if let Err(e) = probe(&tmp) {
+            let _ = std::fs::remove_file(&tmp);
+            return Err(e);
+        }
     }
     let old = old_path(exe);
     let _ = std::fs::remove_file(&old);
@@ -239,7 +270,7 @@ pub fn install(rel: &Release) -> Result<(), String> {
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
     let name = exe.file_name().and_then(|n| n.to_str()).unwrap_or(if cfg!(windows) { "amboss.exe" } else { "amboss" }).to_string();
     let bytes = zip_extract(&zip, &name).or_else(|_| zip_extract(&zip, if cfg!(windows) { "amboss.exe" } else { "amboss" }))?;
-    replace_exe(&exe, &bytes)
+    replace_exe(&exe, &bytes, true)
 }
 
 /// Neu starten: Programm erneut starten (danach beendet sich die laufende Instanz)
@@ -296,7 +327,13 @@ mod tests {
         // Austausch
         let exe = dir.join("amboss.exe");
         std::fs::write(&exe, b"alt").unwrap();
-        replace_exe(&exe, &got).unwrap();
+        replace_exe(&exe, &got, false).unwrap();
+        // Probestart: Datei ohne lauffähiges Programm → abgebrochen, alte Datei bleibt
+        std::fs::write(&exe, b"alt2").unwrap();
+        assert!(replace_exe(&exe, &got, true).is_err());
+        assert_eq!(std::fs::read(&exe).unwrap(), b"alt2");
+        std::fs::write(&exe, b"alt").unwrap();
+        replace_exe(&exe, &got, false).unwrap();
         assert_eq!(std::fs::read(&exe).unwrap().len(), big.len());
         assert_eq!(std::fs::read(old_path(&exe)).unwrap(), b"alt");
         let _ = std::fs::remove_dir_all(&dir);

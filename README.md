@@ -1,6 +1,6 @@
 # Amboss – Map editor for Source 1 / Garry's Mod
 
-**Version 0.18.5** – shown next to the logo, in the window title and under Help → About Amboss. See `CHANGELOG.md` for what's new (the changelog is in German).
+**Version 0.18.6** – shown next to the logo, in the window title and under Help → About Amboss. See `CHANGELOG.md` for what's new (the changelog is in German).
 
 Amboss is a standalone level editor written in **Rust**, inspired by Hammer/Hammer++.
 It edits **VMF files**, shows the real **textures and models from the GMod/HL2 VPKs** and
@@ -18,7 +18,7 @@ Ready-to-run builds are on the [Releases page](https://github.com/Deadshotlp/Amb
 * **Windows:** `amboss-…-windows-setup.exe` installs Amboss for the current user (no admin rights, Start menu entry, optional desktop shortcut and `.vmf` association). Or take the ZIP, unzip anywhere and start `amboss.exe` – nothing gets installed.
 * **macOS** (Apple Silicon and Intel) and **Linux:** ZIP files built automatically by GitHub Actions. The macOS app is not notarised: open it the first time with right click → Open.
 
-**Updates:** at startup Amboss asks GitHub whether a newer release exists and offers to install it (the program file is swapped, active after a restart). Only the public release list is fetched; this can be switched off under Settings → Interface → Updates, and Help → "Check for updates" checks by hand.
+**Updates:** at startup Amboss asks GitHub whether a newer release exists and offers to install it (the program file is swapped, active after a restart). Before swapping, the new program file is started once as a test – if it does not run (e.g. blocked by the virus scanner), the update is cancelled and the current version stays. If Amboss ever crashes, it writes `crash.log` to its settings folder and shows a message with the path (on Windows `%APPDATA%\Amboss\data\crash.log`). Only the public release list is fetched; this can be switched off under Settings → Interface → Updates, and Help → "Check for updates" checks by hand.
 
 > Amboss is under active development. It has mostly been tested with automated tests and a
 > simulated game setup; please report problems with real Garry's Mod installations as issues.

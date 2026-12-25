@@ -189,8 +189,51 @@ pub fn set_gfx_msaa(v: u16) -> std::io::Result<()> {
     std::fs::write(p, format!("msaa={v}\n"))
 }
 
+/// Absturzbericht: Ordner der Einstellungen, Datei crash.log
+fn crash_log_path() -> std::path::PathBuf {
+    eframe::storage_dir("Amboss").unwrap_or_else(std::env::temp_dir).join("crash.log")
+}
+
+/// Fehler in crash.log schreiben und (im Hauptthread) als Meldung zeigen – unter Windows
+/// hat Amboss kein Konsolenfenster, ein Absturz wäre sonst unsichtbar.
+fn report_crash(what: &str, dialog: bool) {
+    let path = crash_log_path();
+    if let Some(d) = path.parent() {
+        let _ = std::fs::create_dir_all(d);
+    }
+    let os = format!("{} {}", std::env::consts::OS, std::env::consts::ARCH);
+    let text = format!("Amboss {} ({os})\n{what}\n", env!("CARGO_PKG_VERSION"));
+    let _ = std::fs::write(&path, &text);
+    eprintln!("{text}");
+    if dialog {
+        let short: String = what.lines().take(6).collect::<Vec<_>>().join("\n");
+        let _ = rfd::MessageDialog::new()
+            .set_level(rfd::MessageLevel::Error)
+            .set_title("Amboss")
+            .set_description(format!("{}\n\n{short}\n\n{}: {}", i18n::tr("Amboss ist abgestürzt."), i18n::tr("Bericht gespeichert unter"), path.display()))
+            .show();
+    }
+}
+
+fn install_crash_hook() {
+    let default = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        let thread = std::thread::current();
+        let main = thread.name() == Some("main");
+        let bt = std::backtrace::Backtrace::force_capture();
+        report_crash(&format!("Thread {}: {info}\n\n{bt}", thread.name().unwrap_or("?")), main);
+        default(info);
+    }));
+}
+
 fn main() -> eframe::Result<()> {
     let args: Vec<String> = std::env::args().collect();
+    // Probestart des Updaters: nur prüfen, ob die Programmdatei läuft
+    if args.iter().any(|a| a == "--version") {
+        println!("Amboss {}", env!("CARGO_PKG_VERSION"));
+        return Ok(());
+    }
+    install_crash_hook();
     if let Some(code) = diff_cli(&args) {
         std::process::exit(code);
     }
@@ -211,7 +254,11 @@ fn main() -> eframe::Result<()> {
         renderer: eframe::Renderer::Glow,
         ..Default::default()
     };
-    eframe::run_native("Amboss", options, Box::new(|cc| Ok(Box::new(app::App::new(cc)))))
+    let r = eframe::run_native("Amboss", options, Box::new(|cc| Ok(Box::new(app::App::new(cc)))));
+    if let Err(e) = &r {
+        report_crash(&format!("{}: {e}", i18n::tr("Fenster konnte nicht geöffnet werden (OpenGL)")), true);
+    }
+    r
 }
 
 /// Programm-Icon (Amboss auf orangem Grund) für Fenster und Taskleiste

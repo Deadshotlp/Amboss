@@ -2708,3 +2708,6 @@ Aus (Standard, wie Hammer): Brushes nur über Kanten und Mittelpunkt anklicken �
 {}: VTF-Version {}.{} nicht unterstützt	{}: версия VTF {}.{} не поддерживается
 {}: VTF-Format {} nicht unterstützt	{}: формат VTF {} не поддерживается
 Textur auf {} Flächen gemalt	Текстура нанесена на граней: {}
+Amboss ist abgestürzt.	Amboss аварийно завершился.
+Bericht gespeichert unter	Отчёт сохранён в
+Fenster konnte nicht geöffnet werden (OpenGL)	Не удалось открыть окно (OpenGL)

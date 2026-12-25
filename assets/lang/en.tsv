@@ -2710,3 +2710,6 @@ Aus (Standard, wie Hammer): Brushes nur über Kanten und Mittelpunkt anklicken �
 {}: VTF-Version {}.{} nicht unterstützt	{}: VTF version {}.{} not supported
 {}: VTF-Format {} nicht unterstützt	{}: VTF format {} not supported
 Textur auf {} Flächen gemalt	Texture painted on {} faces
+Amboss ist abgestürzt.	Amboss crashed.
+Bericht gespeichert unter	Report saved to
+Fenster konnte nicht geöffnet werden (OpenGL)	Window could not be opened (OpenGL)
