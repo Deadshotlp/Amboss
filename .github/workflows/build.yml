@@ -9,7 +9,14 @@ on:
   pull_request:
   release:
     types: [published]
+  # Von Hand (Actions → Build → Run workflow): mit „tag“ wird dieser Stand gebaut und an das
+  # bestehende Release gehängt – z. B. wenn beim Veröffentlichen ein Job hängen geblieben ist
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release-Tag, an das die Pakete gehängt werden (z. B. v0.18.6); leer = nur bauen"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -24,6 +31,8 @@ jobs:
     timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || '' }}
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: 1.100.1
@@ -49,6 +58,8 @@ jobs:
     timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || '' }}
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: 1.100.1
@@ -84,10 +95,14 @@ jobs:
           path: dist/amboss-*
 
   macos:
-    runs-on: macos-latest
+    # Intel-Rechner statt macos-latest (arm64): dort brach GitHub im Dez. 2026 wegen fehlender
+    # Kapazität ab („not acquired by Runner“). Beide Architekturen werden ohnehin kreuzkompiliert.
+    runs-on: macos-15-intel
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || '' }}
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: 1.100.1
@@ -121,6 +136,8 @@ jobs:
     timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || '' }}
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: 1.100.1
@@ -152,7 +169,8 @@ jobs:
           path: dist/amboss-*-linux.zip
 
   release:
-    if: github.event_name == 'release'
+    # Windows und Linux werden auch dann angehängt, wenn der macOS-Job scheitert oder hängt
+    if: always() && (github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.tag != '')) && needs.test.result == 'success' && needs.windows.result == 'success' && needs.linux.result == 'success'
     needs: [test, windows, macos, linux]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -164,4 +182,4 @@ jobs:
       - name: An das Release hängen
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "${{ github.event.release.tag_name }}" out/* --clobber --repo "${{ github.repository }}"
+        run: gh release upload "${{ github.event.release.tag_name || inputs.tag }}" out/* --clobber --repo "${{ github.repository }}"
