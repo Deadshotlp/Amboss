@@ -1,0 +1,17 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "amboss-invite",
+  "main": "src/index.js",
+  "compatibility_date": "2026-01-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  // keine Protokolle: Codes und Adressen sollen nirgends gespeichert werden
+  "observability": { "enabled": false },
+  "durable_objects": {
+    "bindings": [
+      { "name": "INVITE", "class_name": "Invite" },
+      { "name": "LIMITER", "class_name": "Limiter" }
+    ]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Invite", "Limiter"] }]
+}
