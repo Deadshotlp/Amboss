@@ -238,6 +238,8 @@ pub struct Settings {
     pub gameplay: bool,
     /// 2D: Brushes auch über ihre Fläche anklicken (sonst nur Kanten und Mittelpunkt, wie in Hammer)
     pub select_brush_area: bool,
+    /// 3D: Brush-Flächen auch von innen zeigen (Standard aus, wie Hammer)
+    pub show_inner_faces: bool,
     /// Workshop-Angaben je Map (Name ohne Endung)
     pub workshop: std::collections::HashMap<String, crate::workshop::WorkshopInfo>,
 }
@@ -302,6 +304,7 @@ impl Default for Settings {
             last_version: String::new(),
             gameplay: false,
             select_brush_area: false,
+            show_inner_faces: false,
         }
     }
 }

@@ -243,7 +243,7 @@ Für jede Optimierung: zuerst **„Nur prüfen“**, Markierungen ansehen, dann 
 | O11 | worldspawn `skyname` = `sky_day01_01` (bzw. eigener Himmel), Ansicht → Himmel-Vorschau | Himmel rundum richtig ausgerichtet (Horizont unten, Sonne wie im Spiel) – mit dem Spiel vergleichen |
 | O12 | `env_fog_controller` mit fogenable 1, Farbe, Start/Ende | Entfernte Flächen gehen in die Nebelfarbe über; Ansicht → Nebel schaltet ab |
 | O13 | `move_rope` mit NextKey auf `keyframe_rope`, Slack 50 | Seil hängt durch wie im Spiel, mit Seil-Textur; in 2D als Linie |
-| O14 | Version prüfen | „0.18.7“ neben dem Logo, im Fenstertitel und unter Hilfe → Über Amboss |
+| O14 | Version prüfen | „0.18.8“ neben dem Logo, im Fenstertitel und unter Hilfe → Über Amboss |
 | O15 | Hilfe → Tutorial…, Kapitel 6–9 mit echten Inhalten durchspielen (auch „Zeig es mir“) | Jeder Schritt wird erkannt; Gelände, Himmel, Nebel, Partikel, Overlay, Decal sehen richtig aus |
 | O16 | Trigger mit Output: Ziel-Feld anklicken und einen Buchstaben tippen | Liste passender Namen mit Klasse; Pfeiltasten + Enter oder Klick übernimmt |
 | O17 | Generatoren → Räume mit Höhenstufen 2, eigenen Texturen für Boden/Wände/Decke → Erzeugen → Kompilieren & starten | Kein Leck; Räume unterschiedlich hoch, Treppen in den Gängen begehbar; Texturen wie gewählt |
@@ -480,6 +480,17 @@ Für jede Optimierung: zuerst **„Nur prüfen“**, Markierungen ansehen, dann 
 | AG2 | „Construction Props“ wählen | Dieselben Props wie im Spawnmenü von GMod (Ölfass, Holzkisten …) |
 | AG3 | „Half-Life 2“ wählen, im Filter „props_c17“ eingeben | Nur HL2-Props aus props_c17 |
 | AG4 | Bei „Half-Life 2“ steht 0 oder der Eintrag fehlt | Bitte die Statuszeile nach dem Laden („… Materialien aus … VPKs“) und den Spielordner mitschicken |
+
+## AH. Version 0.18.8
+
+| Nr. | Schritt | Erwartung |
+|---|---|---|
+| AH1 | Modell-Browser, „Alle Modelle“, Filter „tree“ | Auch `props/de_inferno/tree_small`, `props_foliage/tree_dead01` … erscheinen (wie in Hammer) |
+| AH2 | Auswahl „Source Engine (sourceengine)“ | Nur Modelle aus `GarrysMod/sourceengine`; Vorschau mit Textur |
+| AH3 | Map mit so einem Prop kompilieren und Inhalte packen | Das Prop wird nicht mit in die BSP gepackt (gehört zu GMod) |
+| AH4 | In 3D mit der Kamera in einen Brush fliegen | Man sieht hinaus, die Innenseiten sind unsichtbar; Klick trifft das Objekt dahinter |
+| AH5 | Einstellungen → Oberfläche: „3D-Ansicht: Brush-Flächen auch von innen zeigen“ | Innenseiten wieder sichtbar |
+| AH6 | `light_spot` und `light` platzieren, auswählen, abwählen | Kegel bzw. Kugel (drei Kreise) nur bei Auswahl; ändert sich mit Helligkeit und `_zero_percent_distance` |
 
 ## L. Nach dem Test
 

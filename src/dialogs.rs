@@ -500,6 +500,8 @@ impl App {
                 ui.add_space(6.0);
                 crate::theme::checkbox(ui, &mut self.settings.select_brush_area, crate::i18n::tr("2D-Ansichten: Brushes auch über ihre Fläche auswählen"))
                     .on_hover_text(crate::i18n::tr("Aus (Standard, wie Hammer): Brushes nur über Kanten und Mittelpunkt anklicken – so erwischt man nicht ständig große Brushes wie die Skybox. Entities sind immer über ihre ganze Fläche anklickbar. Mehrmals auf dieselbe Stelle klicken wählt nacheinander alle Objekte darunter."));
+                crate::theme::checkbox(ui, &mut self.settings.show_inner_faces, crate::i18n::tr("3D-Ansicht: Brush-Flächen auch von innen zeigen"))
+                    .on_hover_text(crate::i18n::tr("Aus (Standard, wie Hammer und das Spiel): Flächen sind nur von außen sichtbar – aus einem Brush heraus sieht man hindurch. Displacements und Modelle bleiben von beiden Seiten sichtbar."));
               }
               if page == 1 {
                 // Spielprofile

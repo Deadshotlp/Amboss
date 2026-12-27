@@ -521,6 +521,8 @@ pub struct Editor {
     pub gameplay: bool,
     /// 2D-Auswahl: Brushes auch über ihre Fläche treffen (Einstellung)
     pub pick_brush_area: bool,
+    /// 3D: Brush-Flächen auch von innen sichtbar und anklickbar (Einstellung)
+    pub show_inner_faces: bool,
     clip_cache: std::cell::RefCell<Option<([u64; 4], ClipMode, u64, Vec<Solid>, Vec<Solid>)>>,
     /// Clip mit drei Punkten (in der 3D-Ansicht gesetzt)
     pub clip3: Vec<DVec3>,
@@ -617,6 +619,7 @@ impl Editor {
             map_limit: 16384.0,
             gameplay: false,
             pick_brush_area: false,
+            show_inner_faces: false,
             clip_cache: std::cell::RefCell::new(None),
             clip3: Vec::new(),
             sky_edit: None,
@@ -1332,7 +1335,7 @@ pub fn mesh_file(vmf: &std::path::Path) -> std::path::PathBuf {
                 continue;
             }
             let av = self.auto_vis;
-            if let Some((t, i)) = s.ray_hit_visible(origin, dir, |m| av.hides_face(m)) {
+            if let Some((t, i)) = s.ray_hit_visible(origin, dir, self.show_inner_faces, |m| av.hides_face(m)) {
                 consider(self.obj_for(owner, s.id), Some((s.id, i)), t);
             }
         }

@@ -344,7 +344,8 @@ fn face_triangles(buf: &mut Vec<f32>, wire: Option<&mut Vec<f32>>, s: &Solid, i:
     let poly = &s.polys[i];
     for k in 1..poly.len() - 1 {
         for p in [poly[0], poly[k], poly[k + 1]] {
-            push(buf, V { p: f3(p), n: f3(n), c, uv: uv(p), lm: lm(p), aux: [smooth, 0.0] });
+            // aux.y = -1: einseitige Brush-Fläche (von hinten unsichtbar, wie in Hammer und im Spiel)
+            push(buf, V { p: f3(p), n: f3(n), c, uv: uv(p), lm: lm(p), aux: [smooth, -1.0] });
         }
     }
     if let Some(w) = wire {
@@ -631,8 +632,12 @@ pub fn build_mesh(ed: &Editor, mats: &mut MaterialSystem, opts: &BuildOpts, cach
                 let (f, _, _) = angles_to_basis(e.angles());
                 line(&mut m.lines, o, o + f * 32.0, [1.0, 1.0, 0.0, 1.0]);
             }
-            if opts.helpers && class == "light_spot" {
+            // Lichtkegel und Reichweite nur für ausgewählte Lichter (sonst wird es bei vielen Lichtern unübersichtlich)
+            if opts.helpers && selected && class == "light_spot" {
                 spot_helper(&mut m.lines, e, o);
+            }
+            if opts.helpers && selected && class == "light" {
+                light_range_helper(&mut m.lines, e, o);
             }
         }
         if class == "infodecal" {
@@ -775,27 +780,82 @@ pub fn build_mesh(ed: &Editor, mats: &mut MaterialSystem, opts: &BuildOpts, cach
     m
 }
 
+/// Reichweite eines Lichts in Einheiten. Gesetzte `_zero_percent_distance` / `_distance` gelten
+/// direkt; sonst wie in VRAD: Helligkeit bei 100 Einheiten = `_light`-Helligkeit, Abfall über
+/// `_constant_attn` / `_linear_attn` / `_quadratic_attn` – Reichweite = Abstand, an dem das Licht
+/// unter 10 (von 255) fällt, also kaum noch zu sehen ist, höchstens 4096.
+pub fn entity_light_range(e: &Entity) -> f64 {
+    let num = |k: &str| e.get(k).and_then(|v| v.trim().parse::<f64>().ok()).filter(|v| *v > 0.0);
+    if let Some(z) = num("_zero_percent_distance") {
+        return z;
+    }
+    let bright = e.get("_light").map(|s| s.split_whitespace().filter_map(|x| x.parse::<f64>().ok()).collect::<Vec<_>>()).and_then(|v| v.get(3).copied()).unwrap_or(200.0).max(1.0);
+    let (mut c, mut l, mut q) = (num("_constant_attn").unwrap_or(0.0), num("_linear_attn").unwrap_or(0.0), num("_quadratic_attn").unwrap_or(0.0));
+    if c + l + q <= 0.0 {
+        q = 1.0;
+    }
+    // auf 100 Einheiten normiert (wie VRAD)
+    let at100 = c + l * 100.0 + q * 10000.0;
+    (c, l, q) = (c / at100, l / at100, q / at100);
+    // bright / (c + l d + q d²) = 10  →  q d² + l d + (c - bright / 10) = 0
+    let bright = bright / 10.0;
+    let d = if q > 1e-12 {
+        (-l + (l * l - 4.0 * q * (c - bright)).max(0.0).sqrt()) / (2.0 * q)
+    } else if l > 1e-12 {
+        (bright - c) / l
+    } else {
+        4096.0
+    };
+    let d = num("_distance").map_or(d, |m| d.min(m));
+    d.clamp(16.0, 4096.0)
+}
+
+fn circle(lines: &mut Vec<f32>, o: DVec3, a: DVec3, b: DVec3, r: f64, c: [f32; 4]) {
+    let n = 48;
+    let mut prev = o + a * r;
+    for i in 1..=n {
+        let ang = std::f64::consts::TAU * i as f64 / n as f64;
+        let p = o + (a * ang.cos() + b * ang.sin()) * r;
+        line(lines, prev, p, c);
+        prev = p;
+    }
+}
+
+/// Ausgewähltes `light`: Reichweite als Kugel (drei Kreise), dazu `_fifty_percent_distance`, wenn gesetzt
+fn light_range_helper(lines: &mut Vec<f32>, e: &Entity, o: DVec3) {
+    let c = [1.0, 1.0, 0.4, 0.75];
+    let r = entity_light_range(e);
+    for (a, b) in [(DVec3::X, DVec3::Y), (DVec3::X, DVec3::Z), (DVec3::Y, DVec3::Z)] {
+        circle(lines, o, a, b, r, c);
+    }
+    if let Some(h) = e.get("_fifty_percent_distance").and_then(|v| v.trim().parse::<f64>().ok()).filter(|v| *v > 0.0) {
+        circle(lines, o, DVec3::X, DVec3::Y, h, [1.0, 0.75, 0.3, 0.75]);
+    }
+}
+
+/// Ausgewähltes `light_spot`: äußerer Kegel (`_cone`) und innerer Kegel (`_inner_cone`) bis zur Reichweite
 fn spot_helper(lines: &mut Vec<f32>, e: &Entity, o: DVec3) {
     let mut a = e.angles();
     if let Some(p) = e.get("pitch").and_then(|p| p.parse::<f64>().ok()) {
         a.x = -p;
     }
     let (f, l, u) = angles_to_basis(a);
-    let cone = e.get("_cone").and_then(|c| c.parse::<f64>().ok()).unwrap_or(45.0).to_radians();
-    let len = 96.0;
-    let r = len * cone.tan();
-    let c = [1.0, 1.0, 0.4, 0.8];
-    let mut prev = None;
-    for i in 0..=16 {
-        let ang = std::f64::consts::TAU * i as f64 / 16.0;
-        let p = o + f * len + (l * ang.cos() + u * ang.sin()) * r;
-        if i % 4 == 0 {
-            line(lines, o, p, c);
+    let deg = |k: &str, d: f64| e.get(k).and_then(|c| c.trim().parse::<f64>().ok()).unwrap_or(d).clamp(0.0, 89.0).to_radians();
+    let len = entity_light_range(e).min(1024.0);
+    for (cone, c) in [(deg("_cone", 45.0), [1.0, 1.0, 0.4, 0.8]), (deg("_inner_cone", 30.0), [1.0, 0.8, 0.3, 0.55])] {
+        let r = len * cone.tan();
+        let mut prev = None;
+        for i in 0..=32 {
+            let ang = std::f64::consts::TAU * i as f64 / 32.0;
+            let p = o + f * len + (l * ang.cos() + u * ang.sin()) * r;
+            if i % 8 == 0 {
+                line(lines, o, p, c);
+            }
+            if let Some(q) = prev {
+                line(lines, q, p, c);
+            }
+            prev = Some(p);
         }
-        if let Some(q) = prev {
-            line(lines, q, p, c);
-        }
-        prev = Some(p);
     }
 }
 
@@ -941,6 +1001,8 @@ pub struct FrameData {
     pub cam: Vec3,
     pub view_mode: i32,
     pub show_alpha: bool,
+    /// Brush-Flächen von hinten ausblenden (Kamera in einem Brush sieht hinaus)
+    pub backcull: bool,
     pub lights: Vec<LightInfo>,
     pub ambient: Vec3,
     pub sun_dir: Vec3,
@@ -983,6 +1045,7 @@ struct Uniforms {
     tint: Option<glow::UniformLocation>,
     dim: Option<glow::UniformLocation>,
     show_alpha: Option<glow::UniformLocation>,
+    backcull: Option<glow::UniformLocation>,
     nlights: Option<glow::UniformLocation>,
     lpos: Option<glow::UniformLocation>,
     lcol: Option<glow::UniformLocation>,
@@ -1091,6 +1154,7 @@ uniform int u_mode;
 uniform int u_pass;
 uniform int u_view;
 uniform int u_show_alpha;
+uniform int u_backcull;
 uniform vec3 u_cam;
 uniform vec4 u_tint;
 uniform sampler2D u_tex;
@@ -1179,6 +1243,8 @@ void main() {
         return;
     }
     vec3 n = normalize(v_normal);
+    // Brush-Flächen nur von außen zeigen: steht die Kamera hinter der Fläche, wird sie nicht gezeichnet
+    if (u_backcull == 1 && v_aux.y < -0.5 && dot(u_cam - v_pos, n) < 0.0) discard;
     vec3 base;
     float a = 1.0;
     if (u_mode == 2) {
@@ -1215,7 +1281,7 @@ void main() {
         base = mix(base, vec3(0.0), 0.6 * gridline(v_lm));
     }
     if (u_show_alpha == 1) {
-        base = mix(base, vec3(0.2, 0.45, 1.0), v_aux.y * 0.75);
+        base = mix(base, vec3(0.2, 0.45, 1.0), max(v_aux.y, 0.0) * 0.75);
     }
     base = mix(base, u_tint.rgb, u_tint.a);
     vec3 light;
@@ -1314,6 +1380,7 @@ impl Renderer {
                 tint: loc("u_tint"),
                 dim: loc("u_dim"),
                 show_alpha: loc("u_show_alpha"),
+                backcull: loc("u_backcull"),
                 nlights: loc("u_nlights"),
                 lpos: loc("u_lpos[0]").or_else(|| loc("u_lpos")),
                 lcol: loc("u_lcol[0]").or_else(|| loc("u_lcol")),
@@ -1755,6 +1822,7 @@ impl Renderer {
             gl.uniform_1_i32(u.blend.as_ref(), 0);
             gl.uniform_1_i32(u.view.as_ref(), f.view_mode);
             gl.uniform_1_i32(u.show_alpha.as_ref(), f.show_alpha as i32);
+            gl.uniform_1_i32(u.backcull.as_ref(), f.backcull as i32);
             gl.uniform_4_f32(u.tint.as_ref(), 0.0, 0.0, 0.0, 0.0);
             let n = f.lights.len().min(MAX_LIGHTS);
             let mut lp = vec![0.0f32; MAX_LIGHTS * 4];
@@ -2404,6 +2472,8 @@ pub struct View3D {
     pub textured: bool,
     pub mode: RenderMode,
     pub sky_preview: bool,
+    /// Brush-Flächen auch von innen zeigen (Standard aus: nur von außen, wie Hammer)
+    pub show_inner: bool,
     pub helpers: bool,
     pub models: bool,
     /// Kollisionsmodelle (.phy) der Props als Drahtgitter
@@ -2480,6 +2550,7 @@ impl View3D {
             particles: crate::particle_preview::Preview::new(),
             walker: Default::default(),
             fog_preview: true,
+            show_inner: false,
             gi_grid: None,
             gi_job: None,
             gi_progress: (0, 0),
@@ -3213,6 +3284,7 @@ impl View3D {
                 cam: cp,
                 view_mode: self.mode.shader_id(),
                 show_alpha: ed.dbrush.show_alpha || ed.tool == Tool::Disp && matches!(ed.dbrush.mode, crate::disp::PaintMode::AlphaAdd | crate::disp::PaintMode::AlphaRemove),
+                backcull: !self.show_inner,
                 lights,
                 ambient: self.lights.1,
                 sun_dir: self.lights.2,
@@ -4013,6 +4085,22 @@ mod culling_tests {
 #[cfg(test)]
 mod perf_tests {
     use super::*;
+
+    #[test]
+    fn light_ranges() {
+        let mut e = Entity::new(1, "light");
+        e.set("_light", "255 255 255 200");
+        // nur quadratisch (Standard): 100 · √(200 / 10) ≈ 447
+        assert!((entity_light_range(&e) - 447.2).abs() < 1.0, "{}", entity_light_range(&e));
+        e.set("_distance", "256");
+        assert_eq!(entity_light_range(&e), 256.0);
+        e.set("_zero_percent_distance", "300");
+        assert_eq!(entity_light_range(&e), 300.0);
+        let mut l = Entity::new(2, "light");
+        l.set("_light", "255 255 255 50");
+        l.set("_linear_attn", "1");
+        assert!((entity_light_range(&l) - 500.0).abs() < 1.0);
+    }
 
     /// Zeitmessung mit einer großen Map: AMBOSS_BIG=datei.vmf cargo test --release perf_big -- --ignored --nocapture
     #[test]

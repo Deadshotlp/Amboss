@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.18.8
+
+- **Behoben: Modelle aus dem Ordner `GarrysMod/sourceengine` fehlten im Modell-Browser** (z. B. `props/de_inferno/tree_small.mdl`, `props_foliage/tree_dead01.mdl`), obwohl Hammer sie findet. Amboss las dort nur die VPK-Dateien, nicht die losen Dateien. Jetzt werden die losen Dateien, alle VPKs dort und Ordner aus der `gameinfo.txt` eingebunden, auch für Texturen und Sounds. Im Modell-Browser gibt es dafür die Herkunft „Source Engine (sourceengine)“. Beim Packen gelten diese Dateien als Spielinhalt und landen nicht in der BSP
+- **Brush-Flächen sind im 3D-Fenster nur noch von außen zu sehen** (wie in Hammer und im Spiel). Steht die Kamera in einem Brush, sieht und klickt man hindurch. Displacements und Modelle bleiben unverändert. Das alte Verhalten gibt es unter Einstellungen → Oberfläche
+- **Lichtkegel nur bei Auswahl:** Der Kegel von `light_spot` erscheint nur noch, wenn das Licht ausgewählt ist, jetzt mit innerem und äußerem Kegel. Ein ausgewähltes `light` zeigt seine Reichweite als Kugel aus drei Kreisen: bis `_zero_percent_distance`, wenn gesetzt, sonst bis dahin, wo das Licht rechnerisch kaum noch zu sehen ist
+
 ## 0.18.7
 
 - **Modell-Browser: Standard-Props leichter finden.** Oben im Modell-Browser gibt es jetzt eine Auswahl neben dem Filter:

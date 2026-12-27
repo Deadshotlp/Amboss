@@ -2715,3 +2715,5 @@ Lose Dateien ({})	Отдельные файлы ({})
 Spawnmenü	Меню спавна
 Herkunft	Источник
 Modelle nach Spawnmenü-Liste oder Herkunft (Half-Life 2, Garry's Mod, eingebundene Spiele, Addons) zeigen	Показывать модели по списку меню спавна или по источнику (Half-Life 2, Garry's Mod, подключённые игры, аддоны)
+3D-Ansicht: Brush-Flächen auch von innen zeigen	3D-вид: показывать грани брашей и изнутри
+Aus (Standard, wie Hammer und das Spiel): Flächen sind nur von außen sichtbar – aus einem Brush heraus sieht man hindurch. Displacements und Modelle bleiben von beiden Seiten sichtbar.	Выкл. (по умолчанию, как в Hammer и в игре): грани видны только снаружи – изнутри браша видно насквозь. Дисплейсменты и модели по-прежнему видны с обеих сторон.

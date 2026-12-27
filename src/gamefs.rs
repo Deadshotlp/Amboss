@@ -135,6 +135,8 @@ pub struct GameFs {
     pub messages: Vec<String>,
     /// lose Addon-Ordner (garrysmod/addons/<name>) – gehören nicht zum Spiel selbst
     pub addon_dirs: Vec<PathBuf>,
+    /// Ordner mit mitgelieferten Spielinhalten (z. B. GarrysMod/sourceengine) – nicht mit in die BSP packen
+    stock_dirs: Vec<PathBuf>,
     /// schon eingebundene VPKs (nicht doppelt öffnen)
     pub vpk_paths: Vec<PathBuf>,
 }
@@ -172,6 +174,37 @@ pub fn gameinfo_vpks(game_dir: &Path) -> Vec<PathBuf> {
         let dir = if s.to_ascii_lowercase().ends_with("_dir.vpk") { p } else { PathBuf::from(format!("{}_dir.vpk", &s[..s.len() - 4])) };
         if !out.contains(&dir) {
             out.push(dir);
+        }
+    }
+    out
+}
+
+/// Ordner (keine VPKs) aus den Spiel-Suchpfaden der gameinfo.txt, z. B.
+/// `game |all_source_engine_paths|sourceengine`. Platzhalter (`addons/*`), der Spielordner selbst
+/// und Programm-Ordner (`gamebin`, `platform`) werden übersprungen.
+pub fn gameinfo_dirs(game_dir: &Path) -> Vec<PathBuf> {
+    let Ok(text) = std::fs::read_to_string(game_dir.join("gameinfo.txt")) else { return Vec::new() };
+    let root = game_dir.parent().map(Path::to_path_buf).unwrap_or_default();
+    let mut out = Vec::new();
+    for line in text.lines() {
+        let line = line.split("//").next().unwrap_or("");
+        let parts: Vec<&str> = line.split(|c: char| c.is_whitespace() || c == '"').filter(|s| !s.is_empty()).collect();
+        let (Some(k), Some(v)) = (parts.first(), parts.get(1)) else { continue };
+        let k = k.to_ascii_lowercase();
+        if !k.split('+').any(|x| x == "game") || v.to_ascii_lowercase().ends_with(".vpk") || v.contains('*') {
+            continue;
+        }
+        let v = v.replace('\\', "/");
+        let p = if let Some(r) = v.strip_prefix("|all_source_engine_paths|") {
+            root.join(r)
+        } else if let Some(r) = v.strip_prefix("|gameinfo_path|") {
+            game_dir.join(r)
+        } else {
+            root.join(&v)
+        };
+        let p = PathBuf::from(p.to_string_lossy().trim_end_matches(['/', '.']).to_string());
+        if p.is_dir() && !same_file(&p, game_dir) && !out.contains(&p) {
+            out.push(p);
         }
     }
     out
@@ -297,7 +330,7 @@ impl GameFs {
                     let name = ad.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
                     return Some(AssetSource::Addon { workshop_id: workshop_id_of(ad), name, file: ad.clone() });
                 }
-                return Some(if self.vpks.iter().any(|v| v.entries.contains_key(&p)) { AssetSource::Game } else { AssetSource::Loose(f) });
+                return Some(if self.stock_dirs.contains(d) || self.vpks.iter().any(|v| v.entries.contains_key(&p)) { AssetSource::Game } else { AssetSource::Loose(f) });
             }
         }
         if self.vpks.iter().any(|v| v.entries.contains_key(&p)) {
@@ -362,10 +395,30 @@ impl GameFs {
         for v in ["hl2_textures_dir.vpk", "hl2_misc_dir.vpk"] {
             fs.add_vpk(&se.join(v));
         }
+        // weitere Inhalts-VPKs dort (Namen können sich mit einem Spiel-Update ändern)
+        if let Ok(rd) = std::fs::read_dir(&se) {
+            let mut v: Vec<PathBuf> = rd.flatten().map(|e| e.path()).filter(|p| p.to_string_lossy().to_ascii_lowercase().ends_with("_dir.vpk")).collect();
+            v.sort();
+            for p in v {
+                fs.add_vpk(&p);
+            }
+        }
+        // lose Dateien in GarrysMod/sourceengine (z. B. Props aus Counter-Strike: Source, die GMod
+        // mitliefert) und Ordner-Suchpfade aus gameinfo.txt – Hammer findet sie dort auch
+        for d in gameinfo_dirs(game_dir).into_iter().chain([se.clone()]) {
+            if !fs.dirs.iter().any(|x| same_file(x, &d)) {
+                fs.add_dir(&d);
+                if !d.starts_with(game_dir) {
+                    fs.stock_dirs.push(d);
+                }
+            }
+        }
         // Andere Source-Spiele (z. B. Source SDK Base 2013): Basis-Ordner "hl2" mit einbinden
         let hl2 = root.join("hl2");
         if hl2.is_dir() && hl2 != game_dir {
-            fs.add_dir(&hl2);
+            if !fs.dirs.contains(&hl2) {
+                fs.add_dir(&hl2);
+            }
             if let Ok(rd) = std::fs::read_dir(&hl2) {
                 for e in rd.flatten() {
                     if e.file_name().to_string_lossy().to_ascii_lowercase().ends_with("_dir.vpk") {
@@ -426,7 +479,8 @@ impl GameFs {
         if self.vpks.iter().any(|v| v.entries.contains_key(&p)) || self.gmas.iter().any(|g| g.entries.contains_key(&p)) {
             return None;
         }
-        self.dirs.iter().map(|d| d.join(&p)).find(|f| f.is_file())
+        // Reihenfolge der Suchpfade: liegt die Datei zuerst in einem Spielinhalte-Ordner, ist sie kein eigener Inhalt
+        self.dirs.iter().find(|d| d.join(&p).is_file()).filter(|d| !self.stock_dirs.contains(d)).map(|d| d.join(&p))
     }
 
     /// Alle Dateien in Archiven (VPK + GMA)
@@ -584,7 +638,7 @@ impl GameFs {
         let mut loose = Vec::new();
         for d in self.dirs.iter().filter(|d| !self.addon_dirs.contains(d)) {
             let name = d.file_name().and_then(|s| s.to_str()).unwrap_or("");
-            let label = crate::i18n::tr_dyn(&format!("Lose Dateien ({})", name));
+            let label = if name.eq_ignore_ascii_case("sourceengine") { "Source Engine (sourceengine)".to_string() } else { crate::i18n::tr_dyn(&format!("Lose Dateien ({})", name)) };
             add(&mut loose, label, &mut Self::list_in_dir(d, "models/", &[".mdl"]).into_iter());
         }
         let mut addons = Vec::new();
@@ -690,6 +744,8 @@ pub mod tests {
         write_test_vpk(&se.join("hl2_misc_dir.vpk"), &[("models/props_c17/oildrum001.mdl", b"mdl"), ("models/props_junk/wood_crate001a.mdl", b"mdl"), ("materials/x.vmt", b"vmt")]);
         write_test_vpk(&gd.join("garrysmod_dir.vpk"), &[("models/maxofs2d/cube_tool.mdl", b"mdl")]);
         std::fs::write(gd.join("models/eigene/kiste.mdl"), b"m").unwrap();
+        std::fs::create_dir_all(se.join("models/props/de_inferno")).unwrap();
+        std::fs::write(se.join("models/props/de_inferno/tree_small.mdl"), b"m").unwrap();
         std::fs::write(
             gd.join("settings/spawnlist_default/000-construction props.txt"),
             "\"TableToKeyValues\"\n{\n \"parentid\" \"0\"\n \"contents\"\n {\n  \"1\" { \"model\" \"models/props_c17/oildrum001.mdl\" \"type\" \"model\" }\n  \"2\" { \"model\" \"models\\\\props_junk\\\\wood_crate001a.mdl\" \"type\" \"model\" }\n  \"3\" { \"model\" \"models/gibt/es_nicht.mdl\" \"type\" \"model\" }\n }\n \"name\" \"Construction Props\"\n}\n",
@@ -698,11 +754,21 @@ pub mod tests {
         let fs = GameFs::for_gmod_opts(&gd, false);
         let g = fs.model_groups();
         let sl = fs.spawnlists();
+        // mitgelieferte Inhalte aus sourceengine gelten als Spielinhalt und werden nicht in die BSP gepackt
+        let (tree, own) = ("models/props/de_inferno/tree_small.mdl", "models/eigene/kiste.mdl");
+        let all = fs.list_files("models/", &[".mdl"]);
+        assert!(all.iter().any(|f| f == tree), "{all:?}");
+        assert_eq!(fs.source_of(tree), Some(AssetSource::Game));
+        assert_eq!(fs.loose_only(tree), None);
+        assert!(matches!(fs.source_of(own), Some(AssetSource::Loose(_))));
+        assert!(fs.loose_only(own).is_some());
         std::fs::remove_dir_all(&root).ok();
         let labels: Vec<&str> = g.iter().map(|(l, _)| l.as_str()).collect();
         assert_eq!(labels[..2], ["Half-Life 2", "Garry's Mod"], "{labels:?}");
         assert_eq!(g[0].1, vec!["models/props_c17/oildrum001.mdl", "models/props_junk/wood_crate001a.mdl"]);
         assert!(g.iter().any(|(l, m)| l.contains("garrysmod") && m == &vec!["models/eigene/kiste.mdl".to_string()]), "{g:?}");
+        // lose Modelle in GarrysMod/sourceengine (wie in Hammer)
+        assert!(g.iter().any(|(l, m)| l.starts_with("Source Engine") && m == &vec!["models/props/de_inferno/tree_small.mdl".to_string()]), "{g:?}");
         assert_eq!(sl, vec![("Construction Props".to_string(), vec!["models/props_c17/oildrum001.mdl".to_string(), "models/props_junk/wood_crate001a.mdl".to_string()])]);
     }
 
@@ -716,8 +782,11 @@ pub mod tests {
             "\"GameInfo\"\n{\n FileSystem\n {\n  SearchPaths\n  {\n   game+mod garrysmod/garrysmod.vpk\n   game \"|all_source_engine_paths|sourceengine/hl2_textures.vpk\"\n   game |gameinfo_path|extra_dir.vpk // Kommentar\n   game |all_source_engine_paths|hl2\n  }\n }\n}\n",
         )
         .unwrap();
+        std::fs::create_dir_all(root.join("hl2")).unwrap();
         let v = gameinfo_vpks(&gd);
+        let dirs = gameinfo_dirs(&gd);
         std::fs::remove_dir_all(&root).ok();
+        assert_eq!(dirs, vec![root.join("hl2")]);
         assert_eq!(v, vec![root.join("garrysmod/garrysmod_dir.vpk"), root.join("sourceengine/hl2_textures_dir.vpk"), gd.join("extra_dir.vpk")]);
     }
 

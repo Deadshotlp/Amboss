@@ -370,9 +370,10 @@ impl Solid {
         out
     }
 
-    /// Strahltest, bei dem ausgeblendete Seiten durchlässig sind: trifft dann die Rückseite der
-    /// gegenüberliegenden Fläche (so wie sie in 3D zu sehen ist)
-    pub fn ray_hit_visible(&self, origin: DVec3, dir: DVec3, hidden: impl Fn(&str) -> bool) -> Option<(f64, usize)> {
+    /// Strahltest, bei dem ausgeblendete Seiten durchlässig sind. Mit `inner` (Flächen auch von innen
+    /// sichtbar) trifft er dann die Rückseite der gegenüberliegenden Fläche, sonst geht er ganz durch –
+    /// so wie der Brush in 3D zu sehen ist.
+    pub fn ray_hit_visible(&self, origin: DVec3, dir: DVec3, inner: bool, hidden: impl Fn(&str) -> bool) -> Option<(f64, usize)> {
         if self.has_disp() || !self.sides.iter().any(|s| hidden(&s.material)) {
             return self.ray_hit(origin, dir);
         }
@@ -381,7 +382,7 @@ impl Solid {
         if !hidden(&self.sides[i_in].material) {
             return Some((t_in, i_in));
         }
-        (!hidden(&self.sides[i_out].material) && t_out > 0.0).then_some((t_out, i_out))
+        (inner && !hidden(&self.sides[i_out].material) && t_out > 0.0).then_some((t_out, i_out))
     }
 
     pub fn ray_hit(&self, origin: DVec3, dir: DVec3) -> Option<(f64, usize)> {

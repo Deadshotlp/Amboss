@@ -2542,6 +2542,8 @@ impl eframe::App for App {
         self.ed.map_limit = self.settings.limit();
         self.ed.gameplay = self.settings.gameplay;
         self.ed.pick_brush_area = self.settings.select_brush_area;
+        self.view3d.show_inner = self.settings.show_inner_faces;
+        self.ed.show_inner_faces = self.settings.show_inner_faces;
         self.update_inner(ctx);
         // Sprach-Prüfung: AMBOSS_I18N_AUDIT=<datei> schreibt jeden gezeichneten Text (einmalig) in die Datei
         if let Some(out) = std::env::var_os("AMBOSS_I18N_AUDIT") {

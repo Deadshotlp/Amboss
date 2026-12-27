@@ -448,10 +448,14 @@ mod tests {
         assert!(!vis(&ed, tid) && vis(&ed, nid));
         ed.auto_vis.nodraw = false;
         assert!(!vis(&ed, nid) && vis(&ed, wid), "Wand mit nodraw-Seite bleibt sichtbar");
-        // Klick durch die ausgeblendete nodraw-Seite trifft die Rückseite der gegenüberliegenden Fläche
+        // Flächen sind nur von außen sichtbar: der Klick geht durch die ausgeblendete nodraw-Seite ganz durch
+        assert!(ed.pick_3d(DVec3::new(200.0, 0.0, 64.0), DVec3::X).is_none_or(|h| h.0 != Obj::Solid(wid)));
+        // mit „auch von innen zeigen“ trifft er die Rückseite der gegenüberliegenden Fläche
+        ed.show_inner_faces = true;
         let hit = ed.pick_3d(DVec3::new(200.0, 0.0, 64.0), DVec3::X).unwrap();
         assert_eq!(hit.0, Obj::Solid(wid));
         assert!((hit.2 - 116.0).abs() < 1e-6, "{}", hit.2);
+        ed.show_inner_faces = false;
         ed.auto_vis.nodraw = true;
         let hit = ed.pick_3d(DVec3::new(200.0, 0.0, 64.0), DVec3::X).unwrap();
         assert!((hit.2 - 100.0).abs() < 1e-6, "{}", hit.2);

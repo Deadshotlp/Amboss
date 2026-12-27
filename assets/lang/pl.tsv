@@ -2715,3 +2715,5 @@ Lose Dateien ({})	Luźne pliki ({})
 Spawnmenü	Menu spawnu
 Herkunft	Pochodzenie
 Modelle nach Spawnmenü-Liste oder Herkunft (Half-Life 2, Garry's Mod, eingebundene Spiele, Addons) zeigen	Pokaż modele według listy menu spawnu lub pochodzenia (Half-Life 2, Garry's Mod, zamontowane gry, dodatki)
+3D-Ansicht: Brush-Flächen auch von innen zeigen	Widok 3D: pokazuj ściany brushy także od środka
+Aus (Standard, wie Hammer und das Spiel): Flächen sind nur von außen sichtbar – aus einem Brush heraus sieht man hindurch. Displacements und Modelle bleiben von beiden Seiten sichtbar.	Wyłączone (domyślnie, jak w Hammerze i w grze): ściany widać tylko z zewnątrz – ze środka brusha widać przez nie na wylot. Displacementy i modele są nadal widoczne z obu stron.

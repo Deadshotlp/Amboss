@@ -2715,3 +2715,5 @@ Lose Dateien ({})	Fichiers libres ({})
 Spawnmenü	Menu d'apparition
 Herkunft	Origine
 Modelle nach Spawnmenü-Liste oder Herkunft (Half-Life 2, Garry's Mod, eingebundene Spiele, Addons) zeigen	Afficher les modèles par liste du menu d'apparition ou par origine (Half-Life 2, Garry's Mod, jeux montés, addons)
+3D-Ansicht: Brush-Flächen auch von innen zeigen	Vue 3D : afficher aussi les faces des brushes de l'intérieur
+Aus (Standard, wie Hammer und das Spiel): Flächen sind nur von außen sichtbar – aus einem Brush heraus sieht man hindurch. Displacements und Modelle bleiben von beiden Seiten sichtbar.	Désactivé (par défaut, comme Hammer et le jeu) : les faces ne sont visibles que de l'extérieur – depuis l'intérieur d'un brush, on voit à travers. Les displacements et les modèles restent visibles des deux côtés.
