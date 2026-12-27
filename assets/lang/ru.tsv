@@ -2711,3 +2711,7 @@ Textur auf {} Flächen gemalt	Текстура нанесена на гране�
 Amboss ist abgestürzt.	Amboss аварийно завершился.
 Bericht gespeichert unter	Отчёт сохранён в
 Fenster konnte nicht geöffnet werden (OpenGL)	Не удалось открыть окно (OpenGL)
+Lose Dateien ({})	Отдельные файлы ({})
+Spawnmenü	Меню спавна
+Herkunft	Источник
+Modelle nach Spawnmenü-Liste oder Herkunft (Half-Life 2, Garry's Mod, eingebundene Spiele, Addons) zeigen	Показывать модели по списку меню спавна или по источнику (Half-Life 2, Garry's Mod, подключённые игры, аддоны)

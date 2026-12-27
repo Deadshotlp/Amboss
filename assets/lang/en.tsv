@@ -2713,3 +2713,7 @@ Textur auf {} Flächen gemalt	Texture painted on {} faces
 Amboss ist abgestürzt.	Amboss crashed.
 Bericht gespeichert unter	Report saved to
 Fenster konnte nicht geöffnet werden (OpenGL)	Window could not be opened (OpenGL)
+Lose Dateien ({})	Loose files ({})
+Spawnmenü	Spawn menu
+Herkunft	Source
+Modelle nach Spawnmenü-Liste oder Herkunft (Half-Life 2, Garry's Mod, eingebundene Spiele, Addons) zeigen	Show models by spawn menu list or source (Half-Life 2, Garry's Mod, mounted games, addons)

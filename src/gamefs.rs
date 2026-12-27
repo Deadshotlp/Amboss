@@ -501,6 +501,137 @@ impl GameFs {
     }
 }
 
+/// Anzeigename eines Spiels nach Ordner- bzw. VPK-Namen (sourceengine/hl2_misc → Half-Life 2)
+fn game_label(name: &str) -> Option<&'static str> {
+    let n = name.to_ascii_lowercase();
+    let n = n.trim_end_matches("_dir");
+    Some(match n {
+        _ if n.starts_with("hl2mp") => "Half-Life 2: Deathmatch",
+        _ if n.starts_with("hl2") => "Half-Life 2",
+        _ if n.starts_with("garrysmod") => "Garry's Mod",
+        _ if n.starts_with("episodic") || n.starts_with("ep1") => "Half-Life 2: Episode One",
+        _ if n.starts_with("ep2") => "Half-Life 2: Episode Two",
+        _ if n.starts_with("lostcoast") => "Half-Life 2: Lost Coast",
+        _ if n.starts_with("cstrike") => "Counter-Strike: Source",
+        _ if n.starts_with("tf") => "Team Fortress 2",
+        _ if n.starts_with("portal2") => "Portal 2",
+        _ if n.starts_with("portal") => "Portal",
+        _ if n.starts_with("dod") => "Day of Defeat: Source",
+        _ if n.starts_with("left4dead") => "Left 4 Dead",
+        _ if n.starts_with("platform") => return None,
+        _ => return None,
+    })
+}
+
+/// Name eines VPKs im Modell-Browser: Spiel nach Dateiname (sourceengine/…), sonst nach Ordner
+fn vpk_label(p: &Path) -> String {
+    let stem = p.file_stem().and_then(|s| s.to_str()).unwrap_or("");
+    let dir = p.parent().and_then(|d| d.file_name()).and_then(|s| s.to_str()).unwrap_or("");
+    game_label(stem).or_else(|| game_label(dir)).map(str::to_string).unwrap_or_else(|| if dir.is_empty() { stem.to_string() } else { dir.to_string() })
+}
+
+/// Modellpfade aus einer Spawnmenü-Liste (settings/spawnlist*/…txt, „TableToKeyValues“)
+fn spawnlist_models(b: &crate::keyvalues::KvBlock, out: &mut Vec<String>) {
+    for (k, v) in b.pairs() {
+        if k.eq_ignore_ascii_case("model") {
+            let mut m = v.trim().replace('\\', "/").to_ascii_lowercase();
+            while m.contains("//") {
+                m = m.replace("//", "/");
+            }
+            let m = if m.starts_with("models/") { m } else { format!("models/{m}") };
+            if m.ends_with(".mdl") && !out.contains(&m) {
+                out.push(m);
+            }
+        }
+    }
+    for c in b.blocks() {
+        spawnlist_models(c, out);
+    }
+}
+
+impl GameFs {
+    /// Dateien eines Ordners unter `prefix` mit einer der Endungen (relativ, kleingeschrieben)
+    fn list_in_dir(d: &Path, prefix: &str, exts: &[&str]) -> Vec<String> {
+        let mut out = Vec::new();
+        walk(&d.join(prefix), &mut |p| {
+            if let Ok(rel) = p.strip_prefix(d) {
+                let s = rel.to_string_lossy().replace('\\', "/").to_ascii_lowercase();
+                if exts.iter().any(|e| s.ends_with(e)) {
+                    out.push(s);
+                }
+            }
+        });
+        out
+    }
+
+    /// Modelle nach Herkunft: zuerst die Spiele (Half-Life 2, Garry's Mod, eingebundene Spiele),
+    /// dann lose Dateien, dann jedes Addon einzeln. Jede Gruppe sortiert, leere Gruppen fehlen.
+    pub fn model_groups(&self) -> Vec<(String, Vec<String>)> {
+        let mut games: Vec<(String, std::collections::BTreeSet<String>)> = Vec::new();
+        let add = |list: &mut Vec<(String, std::collections::BTreeSet<String>)>, label: String, files: &mut dyn Iterator<Item = String>| {
+            let i = match list.iter().position(|(l, _)| *l == label) {
+                Some(i) => i,
+                None => {
+                    list.push((label, Default::default()));
+                    list.len() - 1
+                }
+            };
+            list[i].1.extend(files);
+        };
+        for v in &self.vpks {
+            add(&mut games, vpk_label(&v.dir_path), &mut v.files().filter(|f| f.starts_with("models/") && f.ends_with(".mdl")).cloned());
+        }
+        let mut loose = Vec::new();
+        for d in self.dirs.iter().filter(|d| !self.addon_dirs.contains(d)) {
+            let name = d.file_name().and_then(|s| s.to_str()).unwrap_or("");
+            let label = crate::i18n::tr_dyn(&format!("Lose Dateien ({})", name));
+            add(&mut loose, label, &mut Self::list_in_dir(d, "models/", &[".mdl"]).into_iter());
+        }
+        let mut addons = Vec::new();
+        for g in &self.gmas {
+            add(&mut addons, format!("Addon: {}", g.name), &mut g.entries.keys().filter(|f| f.starts_with("models/") && f.ends_with(".mdl")).cloned());
+        }
+        for d in &self.addon_dirs {
+            let name = d.file_name().and_then(|s| s.to_str()).unwrap_or("?");
+            add(&mut addons, format!("Addon: {name}"), &mut Self::list_in_dir(d, "models/", &[".mdl"]).into_iter());
+        }
+        // bekannte Spiele in fester Reihenfolge, Addons alphabetisch
+        let rank = |l: &str| ["Half-Life 2", "Garry's Mod"].iter().position(|g| *g == l).unwrap_or(9);
+        games.sort_by_key(|(l, _)| rank(l));
+        addons.sort_by(|a, b| a.0.to_lowercase().cmp(&b.0.to_lowercase()));
+        games.into_iter().chain(loose).chain(addons).filter(|(_, s)| !s.is_empty()).map(|(l, s)| (l, s.into_iter().collect())).collect()
+    }
+
+    /// Listen aus dem Spawnmenü von Garry's Mod (settings/spawnlist_default und eigene
+    /// settings/spawnlist), z. B. „Construction Props“. Nur Modelle, die es wirklich gibt.
+    pub fn spawnlists(&self) -> Vec<(String, Vec<String>)> {
+        let mut files = self.list_files("settings/spawnlist_default/", &[".txt"]);
+        files.extend(self.list_files("settings/spawnlist/", &[".txt"]));
+        let mut out: Vec<(String, Vec<String>)> = Vec::new();
+        for f in files {
+            let Some(src) = self.read(&f) else { continue };
+            let Ok(blocks) = crate::keyvalues::parse(&String::from_utf8_lossy(&src)) else { continue };
+            for b in &blocks {
+                let mut models = Vec::new();
+                spawnlist_models(b, &mut models);
+                models.retain(|m| self.exists(m));
+                if models.is_empty() {
+                    continue;
+                }
+                let base = b.get("name").map(str::to_string).unwrap_or_else(|| f.rsplit('/').next().unwrap_or(&f).trim_end_matches(".txt").to_string());
+                let mut name = base.clone();
+                let mut k = 2;
+                while out.iter().any(|(n, _)| *n == name) {
+                    name = format!("{base} ({k})");
+                    k += 1;
+                }
+                out.push((name, models));
+            }
+        }
+        out
+    }
+}
+
 fn walk(dir: &Path, f: &mut dyn FnMut(&Path)) {
     let Ok(rd) = std::fs::read_dir(dir) else { return };
     for e in rd.flatten() {
@@ -547,6 +678,33 @@ fn read_case_insensitive_exists(d: &Path, p: &str) -> bool {
 #[cfg(test)]
 pub mod tests {
     use super::*;
+
+    #[test]
+    fn model_groups_and_spawnlists() {
+        let root = std::env::temp_dir().join(format!("amboss_mg_{}", std::process::id()));
+        let gd = root.join("garrysmod");
+        let se = root.join("sourceengine");
+        std::fs::create_dir_all(gd.join("settings/spawnlist_default")).unwrap();
+        std::fs::create_dir_all(gd.join("models/eigene")).unwrap();
+        std::fs::create_dir_all(&se).unwrap();
+        write_test_vpk(&se.join("hl2_misc_dir.vpk"), &[("models/props_c17/oildrum001.mdl", b"mdl"), ("models/props_junk/wood_crate001a.mdl", b"mdl"), ("materials/x.vmt", b"vmt")]);
+        write_test_vpk(&gd.join("garrysmod_dir.vpk"), &[("models/maxofs2d/cube_tool.mdl", b"mdl")]);
+        std::fs::write(gd.join("models/eigene/kiste.mdl"), b"m").unwrap();
+        std::fs::write(
+            gd.join("settings/spawnlist_default/000-construction props.txt"),
+            "\"TableToKeyValues\"\n{\n \"parentid\" \"0\"\n \"contents\"\n {\n  \"1\" { \"model\" \"models/props_c17/oildrum001.mdl\" \"type\" \"model\" }\n  \"2\" { \"model\" \"models\\\\props_junk\\\\wood_crate001a.mdl\" \"type\" \"model\" }\n  \"3\" { \"model\" \"models/gibt/es_nicht.mdl\" \"type\" \"model\" }\n }\n \"name\" \"Construction Props\"\n}\n",
+        )
+        .unwrap();
+        let fs = GameFs::for_gmod_opts(&gd, false);
+        let g = fs.model_groups();
+        let sl = fs.spawnlists();
+        std::fs::remove_dir_all(&root).ok();
+        let labels: Vec<&str> = g.iter().map(|(l, _)| l.as_str()).collect();
+        assert_eq!(labels[..2], ["Half-Life 2", "Garry's Mod"], "{labels:?}");
+        assert_eq!(g[0].1, vec!["models/props_c17/oildrum001.mdl", "models/props_junk/wood_crate001a.mdl"]);
+        assert!(g.iter().any(|(l, m)| l.contains("garrysmod") && m == &vec!["models/eigene/kiste.mdl".to_string()]), "{g:?}");
+        assert_eq!(sl, vec![("Construction Props".to_string(), vec!["models/props_c17/oildrum001.mdl".to_string(), "models/props_junk/wood_crate001a.mdl".to_string()])]);
+    }
 
     #[test]
     fn gameinfo_search_paths() {

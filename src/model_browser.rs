@@ -9,6 +9,8 @@ use std::collections::HashMap;
 /// Zustand des Modell-Browsers
 pub struct ModelBrowserState {
     pub filter: String,
+    /// gewählte Gruppe: "" = alle, "s:<Name>" = Spawnmenü-Liste, "g:<Name>" = Herkunft
+    pub group: String,
     pub grid: bool,
     pub selected: Option<String>,
     pub skin: usize,
@@ -32,7 +34,7 @@ pub struct ModelBrowserState {
 
 impl Default for ModelBrowserState {
     fn default() -> Self {
-        ModelBrowserState { filter: String::new(), grid: true, selected: None, skin: 0, yaw: 0.8, pitch: 0.35, zoom: 1.0, collision: false, thumbs: HashMap::new(), thumb_tex: HashMap::new(), anim_path: None, anim: None, anim_rx: None, seq: None, playing: false, frame: 0.0, last_t: None }
+        ModelBrowserState { filter: String::new(), group: String::new(), grid: true, selected: None, skin: 0, yaw: 0.8, pitch: 0.35, zoom: 1.0, collision: false, thumbs: HashMap::new(), thumb_tex: HashMap::new(), anim_path: None, anim: None, anim_rx: None, seq: None, playing: false, frame: 0.0, last_t: None }
     }
 }
 
@@ -145,13 +147,48 @@ fn model_thumb(m: &crate::mdl::Model, size: usize) -> Vec<u8> {
 }
 
 impl App {
+    /// Auswahl im Kopf des Modell-Browsers: alle Modelle, Spawnmenü-Listen, nach Herkunft
+    fn model_group_combo(&mut self, ui: &mut egui::Ui) {
+        let tr = crate::i18n::tr;
+        let label = |n: &str, c: usize| format!("{n} ({})", crate::chrome::fmt_thousands(c));
+        let shown = if let Some(n) = self.mb.group.strip_prefix("s:").or_else(|| self.mb.group.strip_prefix("g:")) { n.to_string() } else { tr("Alle Modelle").to_string() };
+        egui::ComboBox::from_id_salt("mb_group").width(170.0).truncate().selected_text(shown).height(520.0).show_ui(ui, |ui| {
+            ui.selectable_value(&mut self.mb.group, String::new(), label(tr("Alle Modelle"), self.models.list.len()));
+            if !self.models.spawnlists.is_empty() {
+                ui.separator();
+                ui.label(RichText::new(tr("Spawnmenü")).small().strong().color(t().text3));
+                for (n, m) in &self.models.spawnlists {
+                    ui.selectable_value(&mut self.mb.group, format!("s:{n}"), label(n, m.len()));
+                }
+            }
+            if !self.models.groups.is_empty() {
+                ui.separator();
+                ui.label(RichText::new(tr("Herkunft")).small().strong().color(t().text3));
+                for (n, m) in &self.models.groups {
+                    ui.selectable_value(&mut self.mb.group, format!("g:{n}"), label(n, m.len()));
+                }
+            }
+        }).response.on_hover_text(tr("Modelle nach Spawnmenü-Liste oder Herkunft (Half-Life 2, Garry's Mod, eingebundene Spiele, Addons) zeigen"));
+    }
+
     pub(crate) fn model_browser(&mut self, ctx: &egui::Context) {
         if !self.win.models {
             return;
         }
         let th = t();
         let words: Vec<String> = self.mb.filter.to_ascii_lowercase().split_whitespace().map(|s| s.to_string()).collect();
-        let items: Vec<String> = self.models.list.iter().filter(|m| words.iter().all(|w| m.contains(w.as_str()))).cloned().collect();
+        // Gruppe (Spawnmenü-Liste oder Herkunft) – verschwundene Gruppe (z. B. nach Spielwechsel) = alle
+        let group_list = if let Some(n) = self.mb.group.strip_prefix("s:") {
+            self.models.spawnlists.iter().find(|(l, _)| l == n).map(|(_, m)| m)
+        } else if let Some(n) = self.mb.group.strip_prefix("g:") {
+            self.models.groups.iter().find(|(l, _)| l == n).map(|(_, m)| m)
+        } else {
+            None
+        };
+        if group_list.is_none() {
+            self.mb.group.clear();
+        }
+        let items: Vec<String> = group_list.unwrap_or(&self.models.list).iter().filter(|m| words.iter().all(|w| m.contains(w.as_str()))).cloned().collect();
         let mut open = true;
         let mut apply = false;
         let mut cancel = false;
@@ -175,7 +212,9 @@ impl App {
                     }
                 }
                 ui.add_space(8.0);
-                ui.add(egui::TextEdit::singleline(&mut self.mb.filter).hint_text(crate::theme::hint(crate::i18n::tr("Filtern, z. B. props_junk crate"))).desired_width(280.0));
+                ui.add(egui::TextEdit::singleline(&mut self.mb.filter).hint_text(crate::theme::hint(crate::i18n::tr("Filtern, z. B. props_junk crate"))).desired_width(220.0));
+                ui.add_space(6.0);
+                self.model_group_combo(ui);
             }
             theme::Part::Body => {
                 ui.horizontal_top(|ui| {

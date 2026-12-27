@@ -1,5 +1,12 @@
 # Änderungen
 
+## 0.18.7
+
+- **Modell-Browser: Standard-Props leichter finden.** Oben im Modell-Browser gibt es jetzt eine Auswahl neben dem Filter:
+  - **Spawnmenü:** die Listen aus dem Spawnmenü von Garry's Mod, z. B. „Construction Props“ oder „Comic Props“ (aus `settings/spawnlist_default`, dazu eigene Listen aus `settings/spawnlist`), in derselben Reihenfolge wie im Spiel
+  - **Herkunft:** Half-Life 2, Garry's Mod, eingebundene Spiele (z. B. Counter-Strike: Source), lose Dateien und jedes Addon einzeln, jeweils mit Anzahl der Modelle
+  - Der Filter sucht innerhalb der gewählten Liste
+
 ## 0.18.6
 
 - **Behoben: Windows-Version 0.18.5 startete nicht.** Die Windows-Version wurde mit einer neuen Rust-Version (1.101.0, erschienen drei Tage vorher) gebaut. Am Amboss-Code hat sich beim Start nichts geändert, deshalb ist die neue Rust-Version die wahrscheinlichste Ursache. Die Builds verwenden jetzt fest Rust 1.100.1, mit der 0.18.4 gebaut wurde. Inhaltlich ist 0.18.6 gleich 0.18.5 (Texturachsen ohne Rundung, Kopien in eigener Gruppe, Textur malen)

@@ -20,6 +20,10 @@ pub struct ModelSystem {
     states: HashMap<String, State>,
     /// Alle Modellpfade (für den Modell-Browser)
     pub list: Vec<String>,
+    /// Modelle nach Herkunft (Half-Life 2, Garry's Mod, Addons …) für den Modell-Browser
+    pub groups: Vec<(String, Vec<String>)>,
+    /// Listen aus dem GMod-Spawnmenü (z. B. „Construction Props“)
+    pub spawnlists: Vec<(String, Vec<String>)>,
     /// Neu geladene Modelle (für Bounding Boxes / GPU-Upload)
     pub fresh: Vec<Arc<Model>>,
     pub generation: u64,
@@ -35,7 +39,7 @@ impl Default for ModelSystem {
 
 impl ModelSystem {
     pub fn new() -> Self {
-        ModelSystem { tx: None, ctx: None, rx: None, states: HashMap::new(), list: Vec::new(), fresh: Vec::new(), generation: 0, messages: Vec::new(), pending: 0 }
+        ModelSystem { tx: None, ctx: None, rx: None, states: HashMap::new(), list: Vec::new(), groups: Vec::new(), spawnlists: Vec::new(), fresh: Vec::new(), generation: 0, messages: Vec::new(), pending: 0 }
     }
 
     #[allow(dead_code)]

@@ -243,7 +243,7 @@ Für jede Optimierung: zuerst **„Nur prüfen“**, Markierungen ansehen, dann 
 | O11 | worldspawn `skyname` = `sky_day01_01` (bzw. eigener Himmel), Ansicht → Himmel-Vorschau | Himmel rundum richtig ausgerichtet (Horizont unten, Sonne wie im Spiel) – mit dem Spiel vergleichen |
 | O12 | `env_fog_controller` mit fogenable 1, Farbe, Start/Ende | Entfernte Flächen gehen in die Nebelfarbe über; Ansicht → Nebel schaltet ab |
 | O13 | `move_rope` mit NextKey auf `keyframe_rope`, Slack 50 | Seil hängt durch wie im Spiel, mit Seil-Textur; in 2D als Linie |
-| O14 | Version prüfen | „0.18.6“ neben dem Logo, im Fenstertitel und unter Hilfe → Über Amboss |
+| O14 | Version prüfen | „0.18.7“ neben dem Logo, im Fenstertitel und unter Hilfe → Über Amboss |
 | O15 | Hilfe → Tutorial…, Kapitel 6–9 mit echten Inhalten durchspielen (auch „Zeig es mir“) | Jeder Schritt wird erkannt; Gelände, Himmel, Nebel, Partikel, Overlay, Decal sehen richtig aus |
 | O16 | Trigger mit Output: Ziel-Feld anklicken und einen Buchstaben tippen | Liste passender Namen mit Klasse; Pfeiltasten + Enter oder Klick übernimmt |
 | O17 | Generatoren → Räume mit Höhenstufen 2, eigenen Texturen für Boden/Wände/Decke → Erzeugen → Kompilieren & starten | Kein Leck; Räume unterschiedlich hoch, Treppen in den Gängen begehbar; Texturen wie gewählt |
@@ -471,6 +471,15 @@ Für jede Optimierung: zuerst **„Nur prüfen“**, Markierungen ansehen, dann 
 | AF2 | Eingabeaufforderung im Programmordner: `amboss.exe --version` und danach `echo %errorlevel%` | Kein Fenster, Fehlercode 0 |
 | AF3 | Nach dem nächsten Release: Hilfe → Nach Updates suchen → Installieren | Update klappt; im Programmordner bleibt keine `amboss.update.exe` liegen |
 | AF4 | Falls Amboss abstürzt: `%APPDATA%\Amboss\data\crash.log` öffnen | Datei enthält Version, Fehlertext und Aufrufliste – bitte mitschicken |
+
+## AG. Version 0.18.7
+
+| Nr. | Schritt | Erwartung |
+|---|---|---|
+| AG1 | Modell-Browser öffnen, oben die Auswahl „Alle Modelle“ aufklappen | Abschnitte „Spawnmenü“ (z. B. Construction Props, Comic Props …) und „Herkunft“ (Half-Life 2, Garry's Mod, Addons …) mit Anzahlen |
+| AG2 | „Construction Props“ wählen | Dieselben Props wie im Spawnmenü von GMod (Ölfass, Holzkisten …) |
+| AG3 | „Half-Life 2“ wählen, im Filter „props_c17“ eingeben | Nur HL2-Props aus props_c17 |
+| AG4 | Bei „Half-Life 2“ steht 0 oder der Eintrag fehlt | Bitte die Statuszeile nach dem Laden („… Materialien aus … VPKs“) und den Spielordner mitschicken |
 
 ## L. Nach dem Test
 

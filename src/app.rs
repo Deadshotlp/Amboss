@@ -772,8 +772,10 @@ impl App {
                     let materials = fs.list_materials();
                     let sounds = fs.list_files("sound/", &[".wav", ".mp3", ".ogg"]);
                     let models = fs.list_files("models/", &[".mdl"]);
+                    let model_groups = fs.model_groups();
+                    let spawnlists = fs.spawnlists();
                     let lua_ents = if detect_lua { crate::lua_ents::scan(&fs) } else { Vec::new() };
-                    ContentMsg { final_stage: addons || !with_addons, found: found.clone(), fs, materials, sounds, models, lua_ents }
+                    ContentMsg { final_stage: addons || !with_addons, found: found.clone(), fs, materials, sounds, models, model_groups, spawnlists, lua_ents }
                 };
                 // Stufe 1: Spiel-VPKs und lose Ordner – schnell, sofort nutzbar
                 let first = scan(false);
@@ -2347,7 +2349,7 @@ impl App {
         if let Some(rx) = &self.content_rx {
             match rx.try_recv() {
                 Ok(Ok(msg)) => {
-                    let ContentMsg { final_stage, found, fs, materials: list, sounds, models, lua_ents } = msg;
+                    let ContentMsg { final_stage, found, fs, materials: list, sounds, models, model_groups, spawnlists, lua_ents } = msg;
                     self.lua_ents = lua_ents;
                     self.apply_lua_ents();
                     if final_stage {
@@ -2379,6 +2381,8 @@ impl App {
                         self.mats.update_fs(fs, list);
                         self.models.update_fs(self.mats.fs(), models);
                     }
+                    self.models.groups = model_groups;
+                    self.models.spawnlists = spawnlists;
                     self.content_stage += 1;
                     self.dlg.sound_list = sounds;
                     self.ed.touch();
@@ -2508,6 +2512,8 @@ pub(crate) struct ContentMsg {
     materials: Vec<String>,
     sounds: Vec<String>,
     models: Vec<String>,
+    model_groups: Vec<(String, Vec<String>)>,
+    spawnlists: Vec<(String, Vec<String>)>,
     /// Lua-Entities und -Waffen aus Addons und Gamemodes
     lua_ents: Vec<crate::lua_ents::LuaEnt>,
 }
