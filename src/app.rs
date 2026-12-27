@@ -1100,6 +1100,15 @@ impl App {
                     self.upd.available = Some(crate::update::Release { version: "0.10.1".into(), notes: "- Beispiel-Neuerung\n- Fehler behoben".into(), page: "https://github.com/Deadshotlp/Amboss/releases".into(), asset: Some(("amboss-windows.zip".into(), String::new())) });
                     self.upd.show_notes = true;
                 }
+                "collab_host" => {
+                    self.win.collab = true;
+                    self.collab_host_start();
+                }
+                "collab_join" => {
+                    self.win.collab = true;
+                    self.collab_form.mode = 1;
+                    self.collab_form.code_in = v.to_string();
+                }
                 "collab_code" => {
                     self.win.collab = true;
                     self.collab_form.mode = 1;

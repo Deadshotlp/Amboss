@@ -2717,3 +2717,21 @@ Herkunft	Источник
 Modelle nach Spawnmenü-Liste oder Herkunft (Half-Life 2, Garry's Mod, eingebundene Spiele, Addons) zeigen	Показывать модели по списку меню спавна или по источнику (Half-Life 2, Garry's Mod, подключённые игры, аддоны)
 3D-Ansicht: Brush-Flächen auch von innen zeigen	3D-вид: показывать грани брашей и изнутри
 Aus (Standard, wie Hammer und das Spiel): Flächen sind nur von außen sichtbar – aus einem Brush heraus sieht man hindurch. Displacements und Modelle bleiben von beiden Seiten sichtbar.	Выкл. (по умолчанию, как в Hammer и в игре): грани видны только снаружи – изнутри браша видно насквозь. Дисплейсменты и модели по-прежнему видны с обеих сторон.
+Gast einladen	Пригласить гостя
+Schick deinem Gast diesen Code:	Отправьте этот код гостю:
+Warte auf den Gast – Code gilt noch {}:{} Minuten	Ожидание гостя – код действует ещё {}:{} мин
+Erstelle Einladungscode…	Создание кода приглашения…
+Der Gast braucht nur diesen Code, kein Passwort. Jeder Code gilt 10 Minuten und für einen Gast.	Гостю нужен только этот код, без пароля. Каждый код действует 10 минут и для одного гостя.
+Dein Gast verbindet sich… Für weitere Gäste einen neuen Code erstellen.	Гость подключается… Для следующих гостей создайте новый код.
+Der Code ist abgelaufen.	Срок действия кода истёк.
+Andere Wege: Adresse oder langer Code	Другие способы: адрес или длинный код
+leer = automatisch	пусто = автоматически
+Nach dem Start erstellst du hier einen kurzen Einladungscode für deinen Gast. Das Passwort braucht nur, wer über eine Adresse beitritt.	После запуска здесь можно создать короткий код приглашения. Пароль нужен только тем, кто подключается по адресу.
+Verbinde mit dem Gastgeber (bis 1 Minute)…	Подключение к хосту (до 1 минуты)…
+Einladungscode des Gastgebers:	Код приглашения от хоста:
+Diesen Code gibt es nicht oder er ist abgelaufen	Такого кода нет или он истёк
+Dieser Code wurde schon benutzt – der Gastgeber kann einen neuen erstellen	Этот код уже использован – хост может создать новый
+Zu viele Versuche – bitte 10 Minuten warten	Слишком много попыток – подождите 10 минут
+Die Vermittlung antwortet nicht richtig (HTTP {})	Служба приглашений отвечает неправильно (HTTP {})
+Die Vermittlung antwortet nicht richtig	Служба приглашений отвечает неправильно
+Die Verbindung ist verschlüsselt und läuft direkt zwischen euch. Beide brauchen dieselbe Amboss-Version.	Соединение зашифровано и идёт напрямую между вами. Обоим нужна одинаковая версия Amboss.

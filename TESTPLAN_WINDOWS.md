@@ -243,7 +243,7 @@ Für jede Optimierung: zuerst **„Nur prüfen“**, Markierungen ansehen, dann 
 | O11 | worldspawn `skyname` = `sky_day01_01` (bzw. eigener Himmel), Ansicht → Himmel-Vorschau | Himmel rundum richtig ausgerichtet (Horizont unten, Sonne wie im Spiel) – mit dem Spiel vergleichen |
 | O12 | `env_fog_controller` mit fogenable 1, Farbe, Start/Ende | Entfernte Flächen gehen in die Nebelfarbe über; Ansicht → Nebel schaltet ab |
 | O13 | `move_rope` mit NextKey auf `keyframe_rope`, Slack 50 | Seil hängt durch wie im Spiel, mit Seil-Textur; in 2D als Linie |
-| O14 | Version prüfen | „0.18.8“ neben dem Logo, im Fenstertitel und unter Hilfe → Über Amboss |
+| O14 | Version prüfen | „0.18.9“ neben dem Logo, im Fenstertitel und unter Hilfe → Über Amboss |
 | O15 | Hilfe → Tutorial…, Kapitel 6–9 mit echten Inhalten durchspielen (auch „Zeig es mir“) | Jeder Schritt wird erkannt; Gelände, Himmel, Nebel, Partikel, Overlay, Decal sehen richtig aus |
 | O16 | Trigger mit Output: Ziel-Feld anklicken und einen Buchstaben tippen | Liste passender Namen mit Klasse; Pfeiltasten + Enter oder Klick übernimmt |
 | O17 | Generatoren → Räume mit Höhenstufen 2, eigenen Texturen für Boden/Wände/Decke → Erzeugen → Kompilieren & starten | Kein Leck; Räume unterschiedlich hoch, Treppen in den Gängen begehbar; Texturen wie gewählt |
@@ -491,6 +491,16 @@ Für jede Optimierung: zuerst **„Nur prüfen“**, Markierungen ansehen, dann 
 | AH4 | In 3D mit der Kamera in einen Brush fliegen | Man sieht hinaus, die Innenseiten sind unsichtbar; Klick trifft das Objekt dahinter |
 | AH5 | Einstellungen → Oberfläche: „3D-Ansicht: Brush-Flächen auch von innen zeigen“ | Innenseiten wieder sichtbar |
 | AH6 | `light_spot` und `light` platzieren, auswählen, abwählen | Kegel bzw. Kugel (drei Kreise) nur bei Auswahl; ändert sich mit Helligkeit und `_zero_percent_distance` |
+
+## AI. Version 0.18.9
+
+| Nr. | Schritt | Erwartung |
+|---|---|---|
+| AI1 | Werkzeuge → Live-Sitzung → Gastgeber sein, Passwort leer lassen, „Sitzung starten“, dann „Einladungscode erstellen“ | Nach wenigen Sekunden ein Code aus 5 Buchstaben mit ablaufender Zeit |
+| AI2 | Zweiter PC in einem **anderen** Internetanschluss: Beitreten → Mit Code, Code eintippen (auch klein), Enter | Verbunden nach wenigen Sekunden, Map erscheint, kein Passwort nötig |
+| AI3 | Denselben Code an einem dritten PC eingeben | „Dieser Code wurde schon benutzt …“ (nach einer Minute: „Diesen Code gibt es nicht …“) |
+| AI4 | Code erstellen, 5 Minuten warten, dann erst beitreten | Verbindung klappt trotzdem |
+| AI5 | „Andere Wege“ aufklappen | Passwort, Adressen und langer Code wie bisher |
 
 ## L. Nach dem Test
 

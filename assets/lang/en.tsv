@@ -2719,3 +2719,21 @@ Herkunft	Source
 Modelle nach Spawnmenü-Liste oder Herkunft (Half-Life 2, Garry's Mod, eingebundene Spiele, Addons) zeigen	Show models by spawn menu list or source (Half-Life 2, Garry's Mod, mounted games, addons)
 3D-Ansicht: Brush-Flächen auch von innen zeigen	3D view: show brush faces from the inside too
 Aus (Standard, wie Hammer und das Spiel): Flächen sind nur von außen sichtbar – aus einem Brush heraus sieht man hindurch. Displacements und Modelle bleiben von beiden Seiten sichtbar.	Off (default, like Hammer and the game): faces are only visible from the outside – from inside a brush you can see through them. Displacements and models stay visible from both sides.
+Gast einladen	Invite a guest
+Schick deinem Gast diesen Code:	Send this code to your guest:
+Warte auf den Gast – Code gilt noch {}:{} Minuten	Waiting for the guest – code valid for another {}:{} minutes
+Erstelle Einladungscode…	Creating invite code…
+Der Gast braucht nur diesen Code, kein Passwort. Jeder Code gilt 10 Minuten und für einen Gast.	The guest only needs this code, no password. Each code is valid for 10 minutes and for one guest.
+Dein Gast verbindet sich… Für weitere Gäste einen neuen Code erstellen.	Your guest is connecting… Create a new code for further guests.
+Der Code ist abgelaufen.	The code has expired.
+Andere Wege: Adresse oder langer Code	Other ways: address or long code
+leer = automatisch	empty = automatic
+Nach dem Start erstellst du hier einen kurzen Einladungscode für deinen Gast. Das Passwort braucht nur, wer über eine Adresse beitritt.	After starting, create a short invite code for your guest here. The password is only needed by people who join by address.
+Verbinde mit dem Gastgeber (bis 1 Minute)…	Connecting to the host (up to 1 minute)…
+Einladungscode des Gastgebers:	The host's invite code:
+Diesen Code gibt es nicht oder er ist abgelaufen	This code doesn't exist or has expired
+Dieser Code wurde schon benutzt – der Gastgeber kann einen neuen erstellen	This code has already been used – the host can create a new one
+Zu viele Versuche – bitte 10 Minuten warten	Too many attempts – please wait 10 minutes
+Die Vermittlung antwortet nicht richtig (HTTP {})	The invite service is not responding correctly (HTTP {})
+Die Vermittlung antwortet nicht richtig	The invite service is not responding correctly
+Die Verbindung ist verschlüsselt und läuft direkt zwischen euch. Beide brauchen dieselbe Amboss-Version.	The connection is encrypted and runs directly between you. Both need the same Amboss version.

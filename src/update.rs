@@ -67,6 +67,37 @@ pub fn http_get(url: &str, max_secs: u32) -> Result<Vec<u8>, String> {
     Ok(out.stdout)
 }
 
+/// JSON per POST senden → (HTTP-Status, Antwort). Der Inhalt geht über die Standardeingabe, damit
+/// er nicht in der Prozessliste steht. Unverschlüsselt nur zum eigenen Rechner (Tests).
+pub fn http_post_json(url: &str, body: &str, max_secs: u32) -> Result<(u16, Vec<u8>), String> {
+    use std::io::Write;
+    let local = url.starts_with("http://127.0.0.1:");
+    let mut c = Command::new("curl");
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        c.creation_flags(0x0800_0000); // kein Konsolenfenster
+    }
+    c.args(["-sS", "--proto", if local { "=http" } else { "=https" }, "--connect-timeout", "10", "--max-time", &max_secs.to_string()]);
+    if local {
+        c.args(["--noproxy", "*"]);
+    }
+    c.args(["-A", "Amboss-Map-Editor", "-H", "Content-Type: application/json", "--data-binary", "@-", "-w", "\n%{http_code}", url]);
+    c.stdin(std::process::Stdio::piped()).stdout(std::process::Stdio::piped()).stderr(std::process::Stdio::piped());
+    let mut p = c.spawn().map_err(|e| format!("curl nicht gefunden ({e})"))?;
+    if let Some(mut i) = p.stdin.take() {
+        let _ = i.write_all(body.as_bytes());
+    }
+    let out = p.wait_with_output().map_err(|e| e.to_string())?;
+    if !out.status.success() {
+        let err = String::from_utf8_lossy(&out.stderr).trim().to_string();
+        return Err(if err.is_empty() { "Keine Verbindung".into() } else { err });
+    }
+    let at = out.stdout.iter().rposition(|&b| b == b'\n').unwrap_or(0);
+    let status = String::from_utf8_lossy(&out.stdout[at..]).trim().parse().unwrap_or(0);
+    Ok((status, out.stdout[..at].to_vec()))
+}
+
 /// Namen aller Dateien in einem ZIP (ohne Ordner)
 pub fn zip_names(zip: &[u8]) -> Vec<String> {
     let mut out = Vec::new();

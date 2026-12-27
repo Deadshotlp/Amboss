@@ -11,6 +11,7 @@ mod collab;
 mod collab_ui;
 mod class_picker;
 mod p2p;
+mod relay;
 mod update;
 mod update_ui;
 mod palette;

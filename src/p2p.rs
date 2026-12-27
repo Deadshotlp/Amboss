@@ -72,7 +72,8 @@ pub fn parse_stun_response(buf: &[u8], txid: &[u8; 12]) -> Option<SocketAddrV4> 
 }
 
 /// Eigene öffentliche Adresse für diesen Socket erfragen (mehrere Server, je ~1,5 s)
-pub fn stun_public(sock: &UdpSocket) -> Result<SocketAddrV4, String> {
+/// Eigene Internet-Adresse und der STUN-Server, der geantwortet hat
+pub fn stun_public(sock: &UdpSocket) -> Result<(SocketAddrV4, SocketAddr), String> {
     let _ = sock.set_read_timeout(Some(Duration::from_millis(500)));
     let mut last = String::from("keine Antwort");
     for server in STUN_SERVERS {
@@ -92,7 +93,7 @@ pub fn stun_public(sock: &UdpSocket) -> Result<SocketAddrV4, String> {
                 match sock.recv_from(&mut buf) {
                     Ok((n, from)) if from == addr => {
                         if let Some(a) = parse_stun_response(&buf[..n], &txid) {
-                            return Ok(a);
+                            return Ok((a, addr));
                         }
                     }
                     Ok(_) => {}
@@ -126,6 +127,8 @@ pub struct Invite {
     pub public: Option<SocketAddrV4>,
     pub local: SocketAddrV4,
     pub token: [u8; 6],
+    /// STUN-Server, über den die Adresse ermittelt wurde (für `keepalive`)
+    stun: Option<SocketAddr>,
 }
 
 /// Gegenseite aus ihrem Code
@@ -170,8 +173,8 @@ impl Invite {
     pub fn new() -> Result<Invite, String> {
         let sock = UdpSocket::bind("0.0.0.0:0").map_err(|e| e.to_string())?;
         let port = sock.local_addr().map_err(|e| e.to_string())?.port();
-        let public = stun_public(&sock).ok();
-        Ok(Invite { sock, public, local: SocketAddrV4::new(lan_ip(), port), token: crate::netcrypt::random_bytes::<6>() })
+        let (public, stun) = stun_public(&sock).ok().unzip();
+        Ok(Invite { sock, public, stun, local: SocketAddrV4::new(lan_ip(), port), token: crate::netcrypt::random_bytes::<6>() })
     }
 
     /// Nur für Tests: ohne STUN, feste lokale Adresse
@@ -179,7 +182,15 @@ impl Invite {
     pub fn local_only() -> Invite {
         let sock = UdpSocket::bind("127.0.0.1:0").unwrap();
         let port = sock.local_addr().unwrap().port();
-        Invite { sock, public: None, local: SocketAddrV4::new(Ipv4Addr::LOCALHOST, port), token: crate::netcrypt::random_bytes::<6>() }
+        Invite { sock, public: None, stun: None, local: SocketAddrV4::new(Ipv4Addr::LOCALHOST, port), token: crate::netcrypt::random_bytes::<6>() }
+    }
+
+    /// Die geöffnete Adresse im Router wach halten, solange auf die Gegenseite gewartet wird (alle
+    /// 15–20 Sekunden aufrufen). Die Antwort wird nicht gelesen; `punch` überspringt sie.
+    pub fn keepalive(&self) {
+        if let Some(a) = self.stun {
+            let _ = self.sock.send_to(&stun_request(&crate::netcrypt::random_bytes::<12>()), a);
+        }
     }
 
     /// Kurzer Text zum Weitergeben, z. B. „AMB1-…“

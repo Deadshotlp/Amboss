@@ -563,13 +563,34 @@ pub struct Collab {
     /// offene Konflikte (neueste zuletzt)
     pub conflicts: Vec<Conflict>,
     /// Gastgeber: Zugang für Gäste, die über Verbindungscodes kommen
-    host_link: Option<HostLink>,
+    host_link: Option<GuestDoor>,
 }
 
-struct HostLink {
+/// Eingang der Sitzung für Gäste, die nicht über den TCP-Port kommen
+#[derive(Clone)]
+pub struct GuestDoor {
     tx: Sender<Event>,
     counter: Arc<AtomicU32>,
     pwkey: [u8; 32],
+}
+
+impl GuestDoor {
+    /// Verbindung zum Gast aufbauen und ihn anmelden (im Hintergrund). `key` ist der einmalige
+    /// Schlüssel eines kurzen Einladungscodes; ohne ihn gilt das Sitzungspasswort.
+    pub fn accept(&self, inv: crate::p2p::Invite, peer: crate::p2p::PeerCode, key: Option<[u8; 32]>) {
+        let (tx, counter, pwkey) = (self.tx.clone(), self.counter.clone(), key.unwrap_or(self.pwkey));
+        std::thread::spawn(move || match crate::p2p::punch(inv, &peer, Duration::from_secs(40)) {
+            Ok(link) => {
+                let label = format!("{} (Code)", link.peer());
+                let conn = counter.fetch_add(1, Ordering::SeqCst) + 1;
+                let (r, w) = link.split();
+                serve_guest(r, w, conn, tx, pwkey, label);
+            }
+            Err(e) => {
+                let _ = tx.send(Event::Info(e));
+            }
+        });
+    }
 }
 
 const COLORS: [[u8; 3]; 8] = [[255, 120, 60], [80, 200, 255], [130, 230, 90], [240, 90, 200], [255, 220, 70], [160, 120, 255], [60, 230, 200], [255, 90, 90]];
@@ -647,35 +668,33 @@ impl Collab {
             stop,
             connected: true,
             conflicts: Vec::new(),
-            host_link: Some(HostLink { tx: host_tx, counter: conn_counter, pwkey }),
+            host_link: Some(GuestDoor { tx: host_tx, counter: conn_counter, pwkey }),
         })
     }
 
     /// Gastgeber: einen Gast über Verbindungscodes ohne Portfreigabe annehmen. Läuft im
     /// Hintergrund; Erfolg oder Fehler erscheinen als Meldung (Chat/Statuszeile).
     pub fn accept_punched(&self, inv: crate::p2p::Invite, peer: crate::p2p::PeerCode) -> Result<(), String> {
-        let Some(h) = &self.host_link else { return Err("Nur der Gastgeber kann Gäste annehmen".into()) };
-        let (tx, counter, pwkey) = (h.tx.clone(), h.counter.clone(), h.pwkey);
-        std::thread::spawn(move || match crate::p2p::punch(inv, &peer, Duration::from_secs(40)) {
-            Ok(link) => {
-                let label = format!("{} (Code)", link.peer());
-                let conn = counter.fetch_add(1, Ordering::SeqCst) + 1;
-                let (r, w) = link.split();
-                serve_guest(r, w, conn, tx, pwkey, label);
-            }
-            Err(e) => {
-                let _ = tx.send(Event::Info(e));
-            }
-        });
+        self.guest_door().ok_or("Nur der Gastgeber kann Gäste annehmen")?.accept(inv, peer, None);
         Ok(())
+    }
+
+    /// Gastgeber: Zugang für Gäste, der auch in einem Hintergrund-Thread benutzt werden kann
+    pub fn guest_door(&self) -> Option<GuestDoor> {
+        self.host_link.clone()
     }
 
     /// Gast: über Verbindungscodes beitreten (blockiert bis zu `timeout`, also im Hintergrund aufrufen)
     pub fn join_code(name: &str, inv: crate::p2p::Invite, host: &crate::p2p::PeerCode, password: &str, timeout: Duration) -> Result<Collab, String> {
+        Self::join_code_with_key(name, inv, host, netcrypt::stretch(password), timeout)
+    }
+
+    /// Wie `join_code`, aber mit fertigem Schlüssel statt Passwort (kurze Einladungscodes)
+    pub fn join_code_with_key(name: &str, inv: crate::p2p::Invite, host: &crate::p2p::PeerCode, pwkey: [u8; 32], timeout: Duration) -> Result<Collab, String> {
         let link = crate::p2p::punch(inv, host, timeout)?;
         let peer = link.peer();
         let (r, w) = link.split();
-        let mut c = Self::join_link(name, r, w, &format!("{peer} (Code)"), password)?;
+        let mut c = Self::join_link(name, r, w, &format!("{peer} (Code)"), pwkey)?;
         c.port = peer.port();
         Ok(c)
     }
@@ -697,13 +716,13 @@ impl Collab {
         let Some((stream, sock)) = found else { return Err(format!("Verbindung zu {addr} fehlgeschlagen: {last_err}")) };
         let _ = stream.set_nodelay(true);
         let ws = stream.try_clone().map_err(|e| e.to_string())?;
-        let mut c = Self::join_link(name, stream, ws, &sock.to_string(), password)?;
+        let mut c = Self::join_link(name, stream, ws, &sock.to_string(), netcrypt::stretch(password))?;
         c.port = sock.port();
         Ok(c)
     }
 
     /// Anmeldung beim Gastgeber über eine bestehende Leitung
-    fn join_link<R: LinkRead, W: LinkWrite>(name: &str, read: R, write: W, addr: &str, password: &str) -> Result<Collab, String> {
+    fn join_link<R: LinkRead, W: LinkWrite>(name: &str, read: R, write: W, addr: &str, pwkey: [u8; 32]) -> Result<Collab, String> {
         let (out, slot) = writer_thread(write);
         read.set_timeout(Some(Duration::from_secs(15)));
         let mut r = BufReader::new(read);
@@ -711,7 +730,6 @@ impl Collab {
             Some(Msg::Challenge { nonce }) => nonce,
             _ => return Err("Gastgeber antwortet nicht wie erwartet (andere Amboss-Version?)".into()),
         };
-        let pwkey = netcrypt::stretch(password);
         let cnonce = random_nonce();
         send_line(&out, &Msg::Auth { protocol: PROTOCOL, name: name.to_string(), proof: proof(&nonce, &cnonce, &pwkey), cnonce: cnonce.clone() });
         let (h2g, g2h) = netcrypt::session_keys(&pwkey, &nonce, &cnonce);

@@ -1,6 +1,6 @@
 # Amboss – Map editor for Source 1 / Garry's Mod
 
-**Version 0.18.8** – shown next to the logo, in the window title and under Help → About Amboss. See `CHANGELOG.md` for what's new (the changelog is in German).
+**Version 0.18.9** – shown next to the logo, in the window title and under Help → About Amboss. See `CHANGELOG.md` for what's new (the changelog is in German).
 
 Amboss is a standalone level editor written in **Rust**, inspired by Hammer/Hammer++.
 It edits **VMF files**, shows the real **textures and models from the GMod/HL2 VPKs** and
@@ -142,11 +142,12 @@ git config merge.amboss.driver "amboss --merge3 %O %A %B"
 
   plus in `.gitattributes`: `*.vmf merge=amboss`. Without conflicts the merge runs through automatically.
   `amboss --diff OLD.vmf NEW.vmf` lists the differences.
-* **Live collaboration** (Tools → Live session…): one person hosts and shares the open map, others join with address and password.
+* **Live collaboration** (Tools → Live session…): one person hosts and shares the open map, others join with a **5-letter invite code** (or with address and password).
   Changes appear for everyone immediately; whatever someone has selected is locked for the others and outlined in their colour;
   the other people's cameras are visible in 2D/3D; chat; **Ctrl+Z only undoes your own steps**. Every person gets their own ID range.
   The connection is encrypted (ChaCha20 + HMAC-SHA256, key derived from the password and random values; the password itself is never sent). Default port 3918.
-  **Over the internet without port forwarding (code):** the host clicks "Create invite code" and sends the short code (`AMB1-…`, e.g. via Discord) to the guest; the guest pastes it under "Join → With code", gets a reply code and sends it back; the host pastes it and both connect directly (UDP hole punching, the own internet address is looked up via public STUN servers – no map data goes there). Works with most home routers; not with some mobile/corporate networks (symmetric NAT/CGNAT) – then use IPv6, port forwarding or a VPN.
+  **Invite code:** the host clicks "Create invite code" and tells the guest the 5 letters; the guest enters them under "Join → With code" – no password, no port forwarding. A code is valid for 10 minutes and for one guest. Both sides look up each other's address through a small relay (Cloudflare Worker, source in `invite-relay/`) and then connect directly; no map data goes through the relay. It stores the two addresses and a random one-time key until the code expires.
+  **Long code (fallback without the relay, under "Other ways"):** the host clicks "Create invite code" and sends the code (`AMB1-…`, e.g. via Discord) to the guest; the guest pastes it under "Join → With code", gets a reply code and sends it back; the host pastes it and both connect directly (UDP hole punching, the own internet address is looked up via public STUN servers – no map data goes there). Works with most home routers; not with some mobile/corporate networks (symmetric NAT/CGNAT) – then use IPv6, port forwarding or a VPN.
   **Over the internet with an address:** the host listens on IPv4 and IPv6. If both have IPv6, the guest connects directly to the IPv6 address shown in the session window (e.g. `[2001:db8::1]:3918`). The host's router firewall must allow incoming connections on TCP port 3918 to that PC (and possibly the Windows firewall). Without IPv6 it works via IPv4 port forwarding (not with DS-Lite/CGNAT) or a VPN such as Tailscale/ZeroTier. Use a long password for internet sessions.
 * Via MCP: `merge_map`, `compare_map`, `merge_versions`.
 
@@ -337,6 +338,7 @@ src/
   netcrypt.rs    Encryption of the live session (ChaCha20, HMAC-SHA256)
   collab_ui.rs   "Live session" window, display of the other participants
   p2p.rs         Connection without port forwarding: STUN, connection codes, UDP hole punching, reliable stream
+  relay.rs       5-letter invite codes via the relay in invite-relay/ (Cloudflare Worker)
   update.rs, update_ui.rs   Update check against GitHub releases, download and swap of the program file
   skybox.rs      3D skybox: find/create the room, scaled copy, checks
   model_import.rs, model_import_ui.rs   glTF/OBJ import → SMD/QC/VTF, studiomdl, dialog

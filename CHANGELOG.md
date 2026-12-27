@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.18.9
+
+- **Live-Sitzung: ein Einladungscode aus 5 Buchstaben reicht.** Der Gastgeber klickt auf „Einladungscode erstellen“, der Gast tippt die 5 Buchstaben ein und ist drin – ohne Antwortcode, Passwort oder Portfreigabe. Ein Code gilt 10 Minuten und für einen Gast. Beide finden sich über eine kleine Vermittlung (Cloudflare Worker, Quelltext in `invite-relay/`), danach läuft die Verbindung direkt und verschlüsselt; Map-Daten gehen nie über die Vermittlung. Dort liegen bis zum Ablauf nur die beiden Internet-Adressen und ein zufälliger Schlüssel für diese Verbindung
+- Das Passwort darf der Gastgeber jetzt leer lassen (dann wird ein zufälliges gesetzt). Adresse und langer Code stehen weiter unter „Andere Wege“
+- Langer Code: Die geöffnete Adresse bleibt im Router wach, auch wenn der Antwortcode erst nach ein paar Minuten kommt
+
 ## 0.18.8
 
 - **Behoben: Modelle aus dem Ordner `GarrysMod/sourceengine` fehlten im Modell-Browser** (z. B. `props/de_inferno/tree_small.mdl`, `props_foliage/tree_dead01.mdl`), obwohl Hammer sie findet. Amboss las dort nur die VPK-Dateien, nicht die losen Dateien. Jetzt werden die losen Dateien, alle VPKs dort und Ordner aus der `gameinfo.txt` eingebunden, auch für Texturen und Sounds. Im Modell-Browser gibt es dafür die Herkunft „Source Engine (sourceengine)“. Beim Packen gelten diese Dateien als Spielinhalt und landen nicht in der BSP
